@@ -1,0 +1,76 @@
+plugins {
+    id "com.android.application"
+}
+
+// Sürüm numarası Pardus sürümüyle aynı yerden okunur
+def versionFile = rootProject.file("../linux/fatihkalem/__init__.py")
+def appVersion = (versionFile.text =~ /VERSION = "([0-9.]+)"/)[0][1]
+def parts = appVersion.tokenize(".").collect { it as int }
+
+android {
+    namespace "tr.yhysvm.fatihkalem"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "tr.yhysvm.fatihkalem"
+        minSdk 14
+        targetSdk 35
+        versionCode parts[0] * 10000 + parts[1] * 100 + parts[2]
+        versionName appVersion
+    }
+
+    sourceSets {
+        main {
+            // Menü görselleri Pardus sürümüyle ortaktır
+            assets.srcDirs = ["src/main/assets", "$buildDir/generated/ortak"]
+        }
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    // Yayın imzası ortam değişkenlerinden (GitHub Actions gizli değerleri) okunur.
+    // Anahtar yoksa yayın paketi hata ayıklama anahtarıyla imzalanır.
+    def ks = System.getenv("FK_KEYSTORE")
+    signingConfigs {
+        if (ks && file(ks).exists()) {
+            yayin {
+                storeFile file(ks)
+                storePassword System.getenv("FK_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("FK_KEY_ALIAS")
+                keyPassword System.getenv("FK_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig((ks && file(ks).exists()) ? signingConfigs.yayin : signingConfigs.debug)
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint {
+        abortOnError false
+    }
+
+    testOptions {
+        unitTests.returnDefaultValues = true
+    }
+}
+
+dependencies {
+    testImplementation "junit:junit:4.13.2"
+}
+
+def ortakGorseller = tasks.register("ortakGorseller", Copy) {
+    from(rootProject.file("../linux/data/images")) { into "images" }
+    into "$buildDir/generated/ortak"
+}
+tasks.named("preBuild") { dependsOn ortakGorseller }

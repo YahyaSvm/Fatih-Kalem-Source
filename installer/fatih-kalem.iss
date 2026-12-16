@@ -1,8 +1,8 @@
 ; Fatih Kalem - Windows kurulum sihirbazı (Inno Setup 6)
-; Derleme: iscc /DAppVersion=2.2.0 /DSourceDir=..\dist\windows-build installer\fatih-kalem.iss
+; Derleme: iscc /DAppVersion=2.3.0 /DSourceDir=..\dist\windows-build installer\fatih-kalem.iss
 
 #ifndef AppVersion
-  #define AppVersion "2.2.0"
+  #define AppVersion "2.3.0"
 #endif
 #ifndef SourceDir
   #define SourceDir "..\dist\windows-build"

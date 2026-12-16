@@ -91,8 +91,44 @@ jobs:
           name: pardus
           path: dist/*.deb
 
+  android:
+    needs: version-check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: İmza anahtarı
+        env:
+          FK_KEYSTORE_B64: ${{ secrets.FK_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$FK_KEYSTORE_B64" ]; then
+            echo "$FK_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/fatihkalem.jks"
+            echo "FK_KEYSTORE=$RUNNER_TEMP/fatihkalem.jks" >> "$GITHUB_ENV"
+          else
+            echo "::warning::FK_KEYSTORE_B64 tanımlı değil; APK hata ayıklama anahtarıyla imzalanacak"
+          fi
+      - name: Testler ve APK
+        working-directory: android
+        env:
+          FK_KEYSTORE_PASSWORD: ${{ secrets.FK_KEYSTORE_PASSWORD }}
+          FK_KEY_ALIAS: ${{ secrets.FK_KEY_ALIAS }}
+          FK_KEY_PASSWORD: ${{ secrets.FK_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon testDebugUnitTest assembleRelease
+          v=$(grep -oP '^VERSION = "\K[^"]+' ../linux/fatihkalem/__init__.py)
+          mkdir -p ../dist/android
+          cp app/build/outputs/apk/release/app-release.apk "../dist/android/FatihKalem-$v-android.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: dist/android/*.apk
+
   release:
-    needs: [windows, pardus]
+    needs: [windows, pardus, android]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
@@ -114,3 +150,4 @@ jobs:
             artifacts/windows/*.zip
             artifacts/windows/*.exe
             artifacts/pardus/*.deb
+            artifacts/android/*.apk

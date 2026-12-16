@@ -277,13 +277,14 @@ def _ensure_papers(width, height):
         info = {"size": None, "files": {}}
     generated = info.get("files") if isinstance(info.get("files"), dict) else {}
     same = info.get("size") == size
+    known = bool(generated)   # damgada dosya listesi var mı (döngüde dolmadan önce)
     ok = True
     for name, fn in PAGES:
         path = os.path.join(d, name)
         exists = os.path.exists(path)
         if exists and same:
             continue
-        if exists and generated:
+        if exists and known:
             try:
                 mine = generated.get(name) == os.stat(path).st_mtime_ns
             except OSError:

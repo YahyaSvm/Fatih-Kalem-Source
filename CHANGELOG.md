@@ -1,5 +1,20 @@
 # Değişiklik Günlüğü
 
+## 2.3.0 — 2026-12-16
+
+### Yeni: Android sürümü
+- Fatih Kalem artık Android'de: tek `.apk`, Android 4.0'dan en yeni sürüme kadar.
+  Ekranda açık her uygulamanın üzerine yazılır.
+- Menü, simgeler ve dokunma noktaları Pardus ve Windows sürümleriyle aynı.
+- Araçlar menüsünün tamamı: kalem çeşitleri, şekil tanıma, seçme, metin, lazer,
+  kaybolan kalem, dolgu, cetvel, gönye, iletki, pergel, spot ışığı, büyüteç, sayaç,
+  kura, sayfalar, PNG / PDF, ders kaydetme ve QR ile paylaşma.
+- `.fkalem` ders dosyaları Pardus ile ortak.
+- Yoğun ekranlarda menü ve ölçme araçları tahtadaki boyutlarıyla görünür.
+
+### Düzeltme (Pardus / Linux)
+- Ekran boyutu değiştiğinde sayfa şablonlarının yalnızca ilki yeniden üretiliyordu.
+
 ## 2.2.0 — 2026-12-16
 
 ### Yeni görünüm
