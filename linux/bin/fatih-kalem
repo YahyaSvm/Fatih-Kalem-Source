@@ -16,4 +16,7 @@ fi
 
 PYTHONPATH="$PREFIX_SHARE${PYTHONPATH:+:$PYTHONPATH}"
 export PYTHONPATH
-exec python3 -m fatihkalem "$@"
+# "python3 -m" çalışma klasörünü sys.path'in başına koyar; o klasördeki
+# aynı adlı bir modül programın yerine yüklenebilirdi. Bu yüzden ilk öğe
+# (çalışma klasörü) atılıp paket öyle başlatılır (Python 3.7 uyumlu).
+exec python3 -c 'import runpy, sys; sys.path.pop(0); runpy.run_module("fatihkalem", run_name="__main__", alter_sys=True)' "$@"

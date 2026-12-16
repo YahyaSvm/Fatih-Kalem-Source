@@ -142,14 +142,18 @@ class Toolbar:
         wx, wy = self.to_window(x, y)
         return wx, wy, w * self.s, h * self.s
 
-    def choose_side(self, window_width):
-        """İlk sürüm: cnvMainMenu.Margin.Left + 470 > Width ise sola aç."""
+    def choose_side(self, window_width, submenu=None):
+        """İlk sürüm: cnvMainMenu.Margin.Left + 470 > Width ise sola aç.
+
+        `submenu`: açılacak alt menü (Araçlar paneli daha geniştir)."""
         side = getattr(self.app, "submenu_side", "auto")
         if side == "left":
             return True
         if side == "right":
             return False
-        room = SUBMENU_ROOM if self.app.shown_submenu != "tools" else BORDER_X + BORDER_W + TOOLS_W + 10
+        if submenu is None:
+            submenu = self.app.shown_submenu
+        room = BORDER_X + BORDER_W + TOOLS_W + 10 if submenu == "tools" else SUBMENU_ROOM
         return self.x + self.s * room > window_width
 
     def local_items(self):

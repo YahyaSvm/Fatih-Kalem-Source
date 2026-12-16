@@ -26,6 +26,11 @@ class LibraryItem:
         return LibraryItem(self.path, self.x, self.y, self.width, self.height,
                            self.angle)
 
+    def same_geometry(self, other):
+        return (self.path == other.path and self.x == other.x and self.y == other.y
+                and self.width == other.width and self.height == other.height
+                and self.angle == other.angle)
+
     @property
     def center(self):
         return (self.x + self.width / 2.0, self.y + self.height / 2.0)
@@ -166,6 +171,13 @@ class History:
         """Geçici durumlar (ör. canlı önizleme) için."""
         self.scene = new_scene
 
+    def rollback(self):
+        """Son commit'i iz bırakmadan geri sar (yinele yığınına eklemez)."""
+        if not self._undo:
+            return False
+        self.scene = self._undo.pop()
+        return True
+
     def can_undo(self):
         return bool(self._undo)
 
@@ -200,6 +212,7 @@ class Book:
     def __init__(self):
         self.pages = [History()]
         self.index = 0
+        self.autosave_name = None   # bu dersin otomatik kayıt dosyası
 
     @property
     def current(self):

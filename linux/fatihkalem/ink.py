@@ -172,8 +172,7 @@ def draw_segments(cr, stroke, start_index=0):
             cr.stroke()
         return
 
-    # Elips/dikdörtgen uç: her parça için ucun iki ucundaki kopyalarının
-    # dışbükey zarfı doldurulur (Minkowski toplamı).
+    # Elips/dikdörtgen uç.
     poly = stroke.tip_polygon()
     if len(seg) == 1:
         f = pressure_factor(seg[0][2])
@@ -184,16 +183,48 @@ def draw_segments(cr, stroke, start_index=0):
         cr.close_path()
         cr.fill()
         return
+
+    if stroke.tip == TIP_ELLIPSE and _uniform_pressure(seg):
+        # Hızlı yol (dolma kalem, dokunmatik/fare = sabit basınç): yol cihaz
+        # koordinatlarında kurulur, sonra dönüşüm elips uca göre ayarlanıp
+        # yuvarlak kalemle TEK seferde çizilir. Cairo kalem şeklini çizim
+        # anındaki dönüşümle hesapladığından sonuç elips ucun Minkowski
+        # toplamıyla aynıdır; parça başına zarf hesaplamaya gerek kalmaz.
+        f = pressure_factor(seg[0][2])
+        cr.save()
+        cr.move_to(seg[0][0], seg[0][1])
+        for p in seg[1:]:
+            cr.line_to(p[0], p[1])
+        if stroke.rotation:
+            cr.rotate(math.radians(stroke.rotation))
+        cr.scale(max(0.25, stroke.width * f), max(0.25, stroke.height * f))
+        cr.set_line_width(1.0)
+        cr.set_line_cap(1)   # ROUND
+        cr.set_line_join(1)  # ROUND
+        cr.stroke()
+        cr.restore()
+        return
+
+    # Genel yol: her parça için ucun iki ucundaki kopyalarının dışbükey
+    # zarfı (Minkowski toplamı). Zarflar aynı yönde (saat yönü tersine)
+    # olduğundan hepsi tek yola eklenip tek fill() ile birleşik doldurulur.
+    cr.set_fill_rule(cairo_winding())
     for a, b in zip(seg, seg[1:]):
         fa, fb = pressure_factor(a[2]), pressure_factor(b[2])
         hull = _convex_hull(
             [(a[0] + px * fa, a[1] + py * fa) for px, py in poly]
             + [(b[0] + px * fb, b[1] + py * fb) for px, py in poly])
+        if len(hull) < 3:
+            continue
         cr.move_to(*hull[0])
         for h in hull[1:]:
             cr.line_to(*h)
         cr.close_path()
-        cr.fill()
+    cr.fill()
+
+
+def cairo_winding():
+    return 0     # cairo.FILL_RULE_WINDING (cairo'yu burada içe aktarmadan)
 
 
 def render_stroke(cr, stroke):
@@ -277,15 +308,28 @@ class Eraser:
                 out.append(s)
                 continue
             margin = min(s.width, s.height) / 2.0
+            r = reach + margin
+            # Yalnızca bu çizginin yakınından geçen silgi merkezleri.
+            near = [c for c in centers
+                    if x0 - r <= c[0] <= x1 + r and y0 - r <= c[1] <= y1 + r]
+            if not near:
+                out.append(s)
+                continue
+            nx0 = min(c[0] for c in near) - r
+            nx1 = max(c[0] for c in near) + r
+            ny0 = min(c[1] for c in near) - r
+            ny1 = max(c[1] for c in near) + r
+            contains = self.contains
             keep = []
             for p in s.points:
+                px, py = p[0], p[1]
                 hit = False
-                for cx, cy in centers:
-                    if (abs(p[0] - cx) <= reach + margin
-                            and abs(p[1] - cy) <= reach + margin
-                            and self.contains(cx, cy, p[0], p[1], margin)):
-                        hit = True
-                        break
+                if nx0 <= px <= nx1 and ny0 <= py <= ny1:   # hızlı eleme
+                    for cx, cy in near:
+                        if (abs(px - cx) <= r and abs(py - cy) <= r
+                                and contains(cx, cy, px, py, margin)):
+                            hit = True
+                            break
                 keep.append(not hit)
             if all(keep):
                 out.append(s)

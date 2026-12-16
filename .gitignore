@@ -6,3 +6,6 @@ __pycache__/
 docs/ANALIZ_RAPORU.md
 tools/
 linux/build/
+
+# Simge üretiminin ara çıktıları (design/ikonlar/kes.py yeniden üretir)
+design/ikonlar/parca/

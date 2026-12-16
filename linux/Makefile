@@ -45,5 +45,7 @@ test:
 	python3 -m pytest -q tests
 
 clean:
-	rm -rf build ../dist/*.deb
+	# ../dist (paket çıktıları) kaynak ağacının dışındadır; dpkg-buildpackage
+	# sırasında dh_auto_clean bunu çağırdığı için orada silme yapılmaz.
+	rm -rf build
 	find . -name __pycache__ -type d -exec rm -rf {} +

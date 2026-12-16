@@ -2,12 +2,12 @@
 
 <img src="linux/data/icons/256.png" width="110" alt="Fatih Kalem logosu">
 
-# Fatih Kalem 2.1
+# Fatih Kalem 2.2
 
 ### Etkileşimli tahtalar için ekran kalemi
 
-Ekrandaki her şeyin (e-kitap, sunum, video, tarayıcı) üzerine yazın, çizin, vurgulayın.
-**Pardus ETAP** ve **Windows** çalıştıran Fatih Projesi tahtaları için geliştirildi.
+Ekranda ne açıksa (e-kitap, sunum, video, tarayıcı) üzerine yazın, çizin, vurgulayın.
+**Pardus ETAP** ve **Windows** kullanan Fatih Projesi tahtaları için geliştirildi.
 
 [![Son sürüm](https://img.shields.io/github/v/release/YahyaSvm/Fatih-Kalem-Source?label=son%20s%C3%BCr%C3%BCm&color=f05a28)](https://github.com/YahyaSvm/Fatih-Kalem-Source/releases/latest)
 [![Derleme](https://github.com/YahyaSvm/Fatih-Kalem-Source/actions/workflows/release.yml/badge.svg)](https://github.com/YahyaSvm/Fatih-Kalem-Source/actions/workflows/release.yml)
@@ -23,7 +23,7 @@ Ekrandaki her şeyin (e-kitap, sunum, video, tarayıcı) üzerine yazın, çizin
 
 <br>
 
-<img src="docs/images/ekran-kalem.png" width="860" alt="Fatih Kalem — kareli sayfa üzerinde çizim ve açık kalem menüsü">
+<img src="docs/images/simgeler.png" width="860" alt="Fatih Kalem 2.2 menüleri ve Araçlar simgeleri">
 
 </div>
 
@@ -31,35 +31,55 @@ Ekrandaki her şeyin (e-kitap, sunum, video, tarayıcı) üzerine yazın, çizin
 
 ## İçindekiler
 
+- [2.2'de neler var?](#22de-neler-var)
 - [Neden Fatih Kalem 2?](#neden-fatih-kalem-2)
 - [Özellikler](#özellikler)
-- [Ekran Görüntüleri](#ekran-görüntüleri)
-- [Platform Desteği](#platform-desteği)
+- [Platform desteği](#platform-desteği)
 - [Kurulum](#kurulum)
 - [Kullanım](#kullanım)
-- [Sık Sorulan Sorular](#sık-sorulan-sorular)
-- [Kaynaktan Derleme](#kaynaktan-derleme)
-- [Proje Yapısı](#proje-yapısı)
-- [Yol Haritası](#yol-haritası)
-- [Katkıda Bulunma](#katkıda-bulunma)
-- [Haklar ve Teşekkür](#haklar-ve-teşekkür)
+- [Sık sorulan sorular](#sık-sorulan-sorular)
+- [Okul BT yöneticileri için](#okul-bt-yöneticileri-için)
+- [Kaynaktan derleme](#kaynaktan-derleme)
+- [Proje yapısı](#proje-yapısı)
+- [Yol haritası](#yol-haritası)
+- [Katkıda bulunma](#katkıda-bulunma)
+- [Haklar ve teşekkür](#haklar-ve-teşekkür)
 
 ---
+
+## 2.2'de neler var?
+
+**Yeni görünüm.** Bütün menü simgeleri baştan çizildi: sade çizgi simgeler, tek bir
+turuncu vurgu rengi, 4K ekranlarda da keskin görünüm. Menülerin yerleşimi ve dokunma
+noktaları **hiç değişmedi**; öğretmenlerin alışkanlıkları aynen geçerli.
+
+**Daha hızlı.** Dolma kalemle yazmak yaklaşık 30 kat, silgi yaklaşık 8 kat hızlandı.
+Otomatik kayıt artık arka planda yapılıyor, yazarken takılma olmuyor. Eski (Faz-1)
+tahtalarda menü sürüklemek akıcılaştı.
+
+**Daha güvenilir.**
+- Bir düğmeyi basılı tuttuktan sonra ana menünün tepki vermemesi düzeltildi.
+- Otomatik kayıt her dersi ayrı dosyaya yazar; yeni ders eskisinin üzerine yazmaz.
+- Başka bir ders açarken tahtadaki çizimler kaybolmaz.
+- Windows'ta beklenmeyen bir hata programı kapatmaz, çizimler yerinde kalır.
+- Windows'ta ayarlar (sık kullanılanlar, kalem, renk) güncellemeden sonra korunur.
+
+Tüm değişiklikler için [Değişiklik Günlüğü](CHANGELOG.md)'ne bakın.
 
 ## Neden Fatih Kalem 2?
 
 Okullardaki etkileşimli tahtalar artık büyük ölçüde **Pardus ETAP** ile çalışıyor,
-ancak öğretmenlerin alıştığı Fatih Kalem yalnızca Windows'ta vardı. Fatih Kalem 2 bu
-boşluğu kapatır ve tahtaya yeni ders araçları getirir:
+ama öğretmenlerin alıştığı Fatih Kalem yalnızca Windows'ta vardı. Fatih Kalem 2 bu
+boşluğu kapatıyor ve tahtaya yeni ders araçları getiriyor:
 
-- **Aynı arayüz, her iki sistemde.** Menü, simgeler, renkler ve dokunma noktaları
-  Windows ve Pardus'ta birebir aynıdır; öğretmenin yeniden öğrenmesi gereken bir şey yoktur.
-- **Ek kurulum gerektirmez.** Pardus sürümü, sistemde hazır gelen Python 3 ve GTK3
-  ile çalışır; internet bağlantısı olmadan tek paketle kurulur.
-- **Tahta için tasarlandı.** İki parmak jestleri, kalem basıncı, silgi ucu,
-  büyük dokunma alanları ve 4K ekran desteği.
-- **Daha kararlı.** Windows sürümündeki geri al/yinele ve otomatik başlatma
-  hataları giderildi; beklenmeyen hatalar kayıt altına alınır.
+- **Aynı arayüz, iki sistemde.** Menü, renkler ve dokunma noktaları Windows'ta da
+  Pardus'ta da aynı; yeniden öğrenilecek bir şey yok.
+- **Ek kurulum gerekmez.** Pardus sürümü sistemde hazır gelen Python 3 ve GTK3 ile
+  çalışır; internet olmadan tek paketle kurulur.
+- **Tahta için tasarlandı.** İki parmak jestleri, kalem basıncı, silgi ucu, büyük
+  dokunma alanları ve 4K ekran desteği.
+- **Ders kaybolmaz.** Çok sayfalı tahta, otomatik kayıt, PDF ve ders dosyası olarak
+  kaydetme.
 
 ## Özellikler
 
@@ -89,8 +109,8 @@ boşluğu kapatır ve tahtaya yeni ders araçları getirir:
 - **İki parmak jestleri:** çekilen yöne göre renk ya da silgi
 - **Kısa çekiş:** menü parmağınızın yanına gelir
 - **El modu:** menü küçülür, masaüstü normal kullanılır
-- **Kalemsiz mod:** çizimler kalır, tıklamalar alttaki uygulamaya geçer
-- Sürüklenip fırlatılabilen menü, ekran kenarı **çağırma okları**
+- **Kalemsiz mod:** çizimler kalır, dokunuşlar alttaki uygulamaya geçer
+- Sürüklenip fırlatılabilen menü, ekran kenarında **çağırma okları**
 
 #### 🎓 Ders araçları
 - **Perde:** ekranın yalnızca seçilen kısmını gösterir
@@ -103,7 +123,7 @@ boşluğu kapatır ve tahtaya yeni ders araçları getirir:
 </tr>
 </table>
 
-#### 🧰 Araçlar menüsü (2.1 · Pardus / Linux)
+#### 🧰 Araçlar menüsü (Pardus / Linux)
 
 | | |
 |---|---|
@@ -113,25 +133,14 @@ boşluğu kapatır ve tahtaya yeni ders araçları getirir:
 | **Metin** | Ekrana yazı ekleme ve düzenleme |
 | **Lazer ve kaybolan kalem** | Anlatırken iz bırakmadan gösterme |
 | **Dolgu** | Kapalı şekillerin içini boyama |
-| **Ölçme araçları** | Cetvel, gönye, iletki, pergel — kalem cetvelin kenarına yapışır |
+| **Ölçme araçları** | Cetvel, gönye, iletki, pergel; kalem cetvelin kenarına yapışır |
 | **Sınıf araçları** | Spot ışığı, büyüteç, sayaç / kronometre, kura çekme |
 | **Sayfalar** | Çok sayfalı tahta; ekran görüntüsünü sayfa yapıp üzerine yazma |
 | **Kaydet ve paylaş** | PNG, çok sayfalı PDF, `.fkalem` ders dosyası; QR kodla telefona gönderme |
 | **Şablonlar** | Dört çizgili defter, müzik portesi, koordinat düzlemi, sayı doğrusu, izometrik kâğıt |
-| **Renkler** | Son kullanılan renkler ve kendi paletiniz; renk körlüğüne uygun palet |
+| **Renkler** | Son kullanılan renkler, kendi paletiniz, renk körlüğüne uygun palet |
 
-## Ekran Görüntüleri
-
-<table>
-<tr>
-<td align="center" width="14%"><img src="docs/images/menu.png" height="250" alt="Ana menü"><br><sub><b>Ana menü</b></sub></td>
-<td align="center" width="26%"><img src="docs/images/araclar.png" height="250" alt="Araçlar menüsü"><br><sub><b>Araçlar menüsü</b></sub></td>
-<td align="center" width="26%"><img src="docs/images/ekran-jest.png" height="250" alt="İki parmak jesti"><br><sub><b>İki parmak jesti</b></sub></td>
-<td align="center" width="34%"><img src="docs/images/hakkinda-pardus.png" height="250" alt="Ayarlar ve Hakkında (Pardus)"><br><sub><b>Ayarlar</b></sub></td>
-</tr>
-</table>
-
-## Platform Desteği
+## Platform desteği
 
 | Sistem | Masaüstü | Durum | Paket |
 |---|---|:---:|---|
@@ -142,9 +151,10 @@ boşluğu kapatır ve tahtaya yeni ders araçları getirir:
 | Windows 10 / 11 | — | ✅ Destekleniyor | `.exe` kurulum · `.zip` |
 | Windows 7 / 8.1 | — | ⚠️ .NET Framework 4.8 gerekir | `.exe` kurulum · `.zip` |
 
-> **Wayland:** GNOME Wayland oturumlarında program otomatik olarak XWayland üzerinden
-> açılır; ek ayar gerekmez. <br>
-> **Saydamlık kapalı masaüstleri:** Bileşikleştirici (compositor) olmayan eski
+> **Wayland:** GNOME Wayland oturumlarında program kendiliğinden XWayland üzerinden
+> açılır, ek ayar gerekmez. Bu oturumlarda ekran görüntüsü alma desteklenmiyorsa
+> program bunu bir uyarıyla bildirir. <br>
+> **Saydamlığı kapalı masaüstleri:** Bileşikleştiricisi (compositor) olmayan eski
 > tahtalarda program ekran görüntüsü kipine geçerek çalışmaya devam eder.
 
 ## Kurulum
@@ -153,36 +163,23 @@ En güncel dosyalar **[Releases](https://github.com/YahyaSvm/Fatih-Kalem-Source/
 
 ### Pardus / ETAP
 
-**Grafik arayüzle:** `fatih-kalem_2.1.1_all.deb` dosyasına çift tıklayın ve **Yükle**'ye basın.
+**Grafik arayüzle:** `fatih-kalem_2.2.0_all.deb` dosyasına çift tıklayıp **Yükle**'ye basın.
 
 **Uçbirimle:**
 
 ```bash
-sudo apt install ./fatih-kalem_2.1.1_all.deb
+sudo apt install ./fatih-kalem_2.2.0_all.deb
 ```
 
-**İnternet bağlantılı tahtada tek komutla:**
+**İnternete bağlı tahtada tek komutla:**
 
 ```bash
-wget https://github.com/YahyaSvm/Fatih-Kalem-Source/releases/download/v2.1.1/fatih-kalem_2.1.1_all.deb \
-  && sudo apt install ./fatih-kalem_2.1.1_all.deb
+wget https://github.com/YahyaSvm/Fatih-Kalem-Source/releases/download/v2.2.0/fatih-kalem_2.2.0_all.deb \
+  && sudo apt install ./fatih-kalem_2.2.0_all.deb
 ```
 
-Kurulumdan sonra program **Uygulamalar → Eğitim → Fatih Kalem** altında yer alır.
-
-<details>
-<summary><b>Tüm kullanıcılarda açılışta otomatik başlatma (okul BT yöneticileri için)</b></summary>
-
-<br>
-
-```bash
-sudo cp /usr/share/applications/fatih-kalem.desktop /etc/xdg/autostart/
-```
-
-Tek bir kullanıcı için **Ayarlar → Otomatik Başlatma** bölümü yeterlidir. Eski (Faz-1)
-tahtalarda daha hızlı açılış için aynı bölümdeki **ön yükleme** seçeneği önerilir.
-
-</details>
+Program kurulumdan sonra **Uygulamalar → Eğitim → Fatih Kalem** altında yer alır.
+Eski bir sürüm kuruluysa aynı komut onu günceller; ayarlarınız korunur.
 
 <details>
 <summary><b>Kaldırma</b></summary>
@@ -193,20 +190,22 @@ tahtalarda daha hızlı açılış için aynı bölümdeki **ön yükleme** seç
 sudo apt remove fatih-kalem
 ```
 
-Kullanıcı ayarları `~/.config/fatih-kalem/` klasöründe kalır.
+Kullanıcı ayarları `~/.config/fatih-kalem/`, kaydedilen dersler `~/.local/share/fatih-kalem/`
+klasöründe kalır.
 
 </details>
 
-Wayland, saydamlık, dokunmatik kalibrasyon ve sorun giderme ayrıntıları için
-**[Pardus Rehberi](linux/README.md)**'ne bakın.
+Wayland, saydamlık, dokunmatik kalibrasyon ve sorun giderme ayrıntıları
+**[Pardus Rehberi](linux/README.md)**'nde.
 
 ### Windows
 
-**Kurulum sihirbazıyla (önerilen):** `FatihKalem-2.1.1-kurulum.exe` dosyasını çalıştırın.
-Yönetici yetkisi gerekmez; isteğe bağlı masaüstü kısayolu ve açılışta başlatma seçenekleri vardır.
+**Kurulum sihirbazıyla (önerilen):** `FatihKalem-2.2.0-kurulum.exe` dosyasını çalıştırın.
+Yönetici yetkisi gerekmez; masaüstü kısayolu ve açılışta başlatma isteğe bağlıdır.
+Yönetici olarak "tüm kullanıcılar" için kurarsanız açılışta başlatma her hesapta çalışır.
 
-**Taşınabilir:** `FatihKalem-2.1.1-windows.zip` dosyasını bir klasöre açıp `Fatih Kalem.exe`
-dosyasını çalıştırın.
+**Taşınabilir:** `FatihKalem-2.2.0-windows.zip` dosyasını bir klasöre açıp
+`Fatih Kalem.exe` dosyasını çalıştırın.
 
 .NET Framework 4.8 gerekir (Windows 10 ve 11'de hazır gelir). Yeni sürüm çıktığında
 program sizi bilgilendirir.
@@ -215,8 +214,8 @@ program sizi bilgilendirir.
 
 | Menü öğesi | Ne yapar? |
 |---|---|
-| **Fatih Kalem başlığı** | Basılı tutup sürükleyin; fırlatırsanız kayarak ilerler. |
-| **Kalem / El** | Kalem moduna geçer. El moduna dönüldüğünde çizimler temizlenir; kalemi tekrar açıp **Geri Al** ile geri getirebilirsiniz. |
+| **Tutamaç (⋮⋮)** | Basılı tutup sürükleyin; fırlatırsanız kayarak ilerler. |
+| **Kalem / El** | Kalem ile el modu arasında geçiş yapar. El moduna dönerken tahta temizlenir ve ders otomatik kaydedilir; kalemi tekrar açıp **Geri Al** ile çizimleri geri getirebilirsiniz. |
 | **Kalem** | Kalem tipi, renk, kartela, kalemsiz mod ve kalınlık. |
 | **Silgi** | Geri al, yinele, perde ve dört silgi boyutu. |
 | **Şekiller** | Altı şekil, görsel kütüphanesi ve arka plan sayfaları. |
@@ -224,7 +223,7 @@ program sizi bilgilendirir.
 | **⚙ Ayarlar** | Başlangıç kalemi ve konumu, sık kullanılanlar, hızlı erişim, otomatik başlatma, görünüm (dil, menü boyutu, sol el), gelişmiş. |
 | **✕ Kapat** | Programı kapatır (isteğe bağlı onayla). |
 
-**İki parmak jestleri** — bir parmak tahtadayken ikinci parmağı koyup çekin:
+**İki parmak jestleri:** bir parmak tahtadayken ikinci parmağı koyup çekin.
 
 | Yön | Sonuç |
 |:---:|---|
@@ -237,19 +236,27 @@ program sizi bilgilendirir.
 Farede aynı jestler **sağ tuşa basılı tutarak** yapılır. Alt menüdeki bir öğeye
 **uzun basmak** (farede sağ tık) onu ana menüye sık kullanılan olarak ekler.
 
-## Sık Sorulan Sorular
+## Sık sorulan sorular
 
 <details>
 <summary><b>Kurulum için internet gerekir mi?</b></summary>
 <br>
-Hayır. Pardus'ta gereken tüm kitaplıklar hazır gelir; <code>.deb</code> dosyasını USB bellekle taşımanız yeterlidir.
+Hayır. Pardus'ta gereken bütün kitaplıklar hazır gelir; <code>.deb</code> dosyasını USB bellekle taşımanız yeterli.
 </details>
 
 <details>
 <summary><b>Yönetici parolam yok, kurabilir miyim?</b></summary>
 <br>
-Paket kurulumu yönetici (sudo) yetkisi ister. Bu parola genellikle okulun bilişim rehber
-öğretmeninde ya da ilçe teknik ekibindedir.
+Pardus'ta paket kurmak yönetici (sudo) yetkisi ister. Bu parola genellikle okulun bilişim
+rehber öğretmeninde ya da ilçe teknik ekibindedir. Windows'ta kurulum sihirbazı yönetici
+yetkisi olmadan da çalışır.
+</details>
+
+<details>
+<summary><b>El moduna geçince çizimlerim silindi, geri gelir mi?</b></summary>
+<br>
+Evet. Kalemi tekrar açıp <b>Silgi → Geri Al</b>'a basın; ders bütün sayfalarıyla geri gelir.
+Pardus'ta ders ayrıca otomatik olarak kaydedilir: <b>Araçlar → Ders aç</b> ile son 30 derse ulaşabilirsiniz.
 </details>
 
 <details>
@@ -264,17 +271,41 @@ bölümünden saydamlığı açabilirsiniz. Durumu <b>Ayarlar → Hakkında</b> 
 <summary><b>İki parmak jesti çalışmıyor.</b></summary>
 <br>
 <b>Ayarlar → Hızlı Erişim</b> bölümünde jest seçeneğinin açık olduğundan emin olun.
-Bazı eski kızılötesi tahtalar çoklu dokunmayı desteklemez; bu tahtalarda menü ya da sağ tık kullanılabilir.
+Bazı eski kızılötesi tahtalar çoklu dokunmayı desteklemez; bu tahtalarda menüyü ya da sağ tıkı kullanabilirsiniz.
 </details>
 
 <details>
-<summary><b>Windows'ta program kapanırsa ne yapmalıyım?</b></summary>
+<summary><b>Windows'ta bir hata uyarısı gördüm.</b></summary>
 <br>
-Hata ayrıntıları <code>%LOCALAPPDATA%\Fatih Kalem\hata.log</code> dosyasına yazılır.
-Bu dosyayı <a href="https://github.com/YahyaSvm/Fatih-Kalem-Source/issues/new">yeni bir hata kaydına</a> ekleyin.
+Program çalışmaya devam eder, çizimleriniz kaybolmaz. Hata ayrıntıları
+<code>%LOCALAPPDATA%\Fatih Kalem\hata.log</code> dosyasına yazılır. Bu dosyayı
+<a href="https://github.com/YahyaSvm/Fatih-Kalem-Source/issues/new">yeni bir hata kaydına</a> eklerseniz sorunu hızlıca çözebiliriz.
 </details>
 
-## Kaynaktan Derleme
+## Okul BT yöneticileri için
+
+**Pardus: tüm kullanıcılarda açılışta başlatma**
+
+```bash
+sudo cp /usr/share/applications/fatih-kalem.desktop /etc/xdg/autostart/
+```
+
+Eski (Faz-1) tahtalarda daha hızlı açılış için **Ayarlar → Otomatik Başlatma** bölümündeki
+**ön yükleme** seçeneği önerilir.
+
+**Pardus: ortak ayarlar.** `/etc/fatih-kalem/ayarlar.json` dosyasındaki değerler bütün
+kullanıcılar için varsayılan olur. Örnek dosya: [`linux/data/ayarlar-ornek.json`](linux/data/ayarlar-ornek.json).
+
+**Windows: güncelleme denetimini kapatma.** Okul ağında güncelleme bildirimini kapatmak için:
+
+```
+HKLM\SOFTWARE\Policies\Fatih Kalem
+  DisableUpdateCheck (DWORD) = 1
+```
+
+Aynı ayar `FATIHKALEM_NO_UPDATE_CHECK=1` ortam değişkeniyle de yapılabilir.
+
+## Kaynaktan derleme
 
 **Pardus / Linux**
 
@@ -291,21 +322,33 @@ make deb                   # ../dist/fatih-kalem_<sürüm>_all.deb
 dotnet build "Fatih Kalem.csproj" -c Release
 ```
 
-**Sürüm yayınlama** — `v*` biçiminde bir etiket gönderildiğinde GitHub Actions
-Windows paketini derler, Linux testlerini çalıştırır, `.deb` paketini üretir ve
-release'i otomatik oluşturur:
+**Simgeler.** Menü görselleri `design/ikonlar/` altındaki kaynak çizimlerden üretilir.
+Görselleri değiştirdikten sonra:
 
 ```bash
-git tag v2.1.1 && git push origin v2.1.1
+python design/ikonlar/kes.py       # kaynak sayfaları tek tek simgelere böler
+python design/ikonlar/olustur.py   # linux/data/images ve resources klasörlerini yeniden üretir
 ```
 
-## Proje Yapısı
+`olustur.py` her görseli eski adı ve boyutuyla yazar; alt menülerdeki simgeler dokunma
+bölgeleriyle aynı yerde durur.
+
+**Sürüm yayınlama.** Sürüm numarası `Properties/AssemblyInfo.cs`, `app.manifest`,
+`linux/fatihkalem/__init__.py` ve `linux/debian/changelog` dosyalarında aynı olmalıdır;
+GitHub Actions bunu denetler. `v*` biçiminde bir etiket gönderildiğinde Windows paketi
+derlenir, Linux testleri çalışır, `.deb` paketi üretilir ve sürüm sayfası oluşturulur:
+
+```bash
+git tag v2.2.0 && git push origin v2.2.0
+```
+
+## Proje yapısı
 
 ```
 Fatih-Kalem-Source/
 ├── canvas/                 Windows sürümü (WPF, C#)
-├── Properties/             derleme bilgileri
-├── resources/              menü görselleri ve simgeler
+├── Properties/             derleme bilgileri ve sürüm numarası
+├── resources/              Windows menü görselleri
 ├── linux/                  Pardus / Linux sürümü
 │   ├── fatihkalem/         uygulama (Python 3 + GTK3)
 │   │   ├── window.py       tam ekran kalem penceresi, dokunma ve jestler
@@ -318,40 +361,37 @@ Fatih-Kalem-Source/
 │   │   ├── lesson.py       ders dosyası, PNG / PDF, otomatik kayıt
 │   │   ├── qr.py           QR kod üretici
 │   │   └── ...
+│   ├── data/images/        menü görselleri
 │   ├── debian/             Debian / Pardus paket tanımı
 │   ├── packaging/          .deb üretim betiği
 │   └── tests/              birim testleri
+├── design/ikonlar/         simge kaynakları ve üretim betikleri
 ├── installer/              Windows kurulum sihirbazı (Inno Setup)
 ├── docs/images/            ekran görüntüleri
 └── .github/workflows/      otomatik derleme ve sürüm yayınlama
 ```
 
-## Yol Haritası
+## Yol haritası
 
 ### ✅ 2.0
 - [x] Pardus / ETAP sürümü ve `.deb` paketi
 - [x] İki parmak jestleri, kalem basıncı, silgi ucu
 - [x] HiDPI / 4K ekran desteği ve yeni arka plan sayfaları
-- [x] Windows geri al / yinele ve otomatik başlatma düzeltmeleri
 - [x] Otomatik derleme ve sürüm yayınlama
 
 ### ✅ 2.1
-- [x] Metin kutusu, seçme aracı, şekil tanıma, dolgu
-- [x] Lazer işaretçi, kaybolan kalem, kesikli / noktalı / oklu kalem, el yazısı yumuşatma
-- [x] Son kullanılan renkler, kendi renk paleti, onaylı tümünü temizle
-- [x] Cetvel, gönye, iletki, pergel
-- [x] Spot ışığı, büyüteç, sayaç / kronometre, kura
-- [x] Dört çizgili defter, müzik portesi, koordinat düzlemi, sayı doğrusu, izometrik kâğıt
-- [x] Ekran görüntüsünü sayfa yapıp üzerine yazma
-- [x] Çok sayfalı tahta; PNG, PDF ve `.fkalem` ders dosyası; USB'ye kaydetme
-- [x] QR kodla öğrencilerle paylaşma
-- [x] Otomatik kayıt (her dakika, el moduna dönerken ve tahta kapanırken)
-- [x] Okul yöneticileri için ortak ayar dosyası (`/etc/fatih-kalem/ayarlar.json`)
-- [x] Çoklu ekran seçimi
+- [x] Araçlar menüsü: metin, seçme, şekil tanıma, dolgu, lazer, kaybolan kalem
+- [x] Cetvel, gönye, iletki, pergel; spot ışığı, büyüteç, sayaç, kura
+- [x] Çok sayfalı tahta; PNG, PDF ve `.fkalem` ders dosyası; QR kodla paylaşma
+- [x] Yeni şablonlar, renk körlüğü paleti, İngilizce arayüz
 - [x] Windows kurulum sihirbazı, güncelleme bildirimi, ekran başına yüksek DPI
-- [x] Menü boyutu, sol el yerleşimi, renk körlüğü paleti, İngilizce arayüz
-- [x] Ayarları dışa / içe aktarma, tek tıkla hata raporu
-- [x] Sanal ekranda otomatik arayüz testleri, uzun çizgilerde hızlandırma
+
+### ✅ 2.2
+- [x] Yeni, sade simge seti ve logo
+- [x] Dolma kalem ve silgide büyük hızlanma; arka planda otomatik kayıt
+- [x] Ders dosyalarında güvenli açma, otomatik kayıtta ders başına dosya
+- [x] Windows'ta çökmeye karşı koruma, ayarların güncellemede korunması
+- [x] Okul yöneticileri için güncelleme denetimini kapatma
 
 ### 🔜 Sırada
 - [ ] Pardus Yazılım Merkezi'nde yer alma ve Pardus deposuna girme (`apt install fatih-kalem`)
@@ -363,24 +403,25 @@ Fatih-Kalem-Source/
 
 Öneriniz mi var? [Bir öneri kaydı açın](https://github.com/YahyaSvm/Fatih-Kalem-Source/issues/new).
 
-## Katkıda Bulunma
+## Katkıda bulunma
 
 Hata bildirimleri, öneriler ve kod katkıları memnuniyetle karşılanır.
 
 1. Depoyu çatallayın (fork) ve yeni bir dal açın.
 2. Değişikliğinizi yapın; Linux tarafında `make test` ile testlerin geçtiğinden emin olun.
-3. Ne yaptığınızı kısaca açıklayan bir çekme isteği (pull request) gönderin.
+3. Ne yaptığınızı kısaca anlatan bir çekme isteği (pull request) gönderin.
 
 Hata bildirirken lütfen sistem bilgisini (Pardus sürümü, masaüstü ortamı) ve
 **Ayarlar → Hakkında** bölümündeki oturum bilgisini ekleyin.
 
-## Haklar ve Teşekkür
+## Haklar ve teşekkür
 
-**Fatih Kalem 2** — [Yahya Eren Sevim](https://github.com/YahyaSvm) (YhySvm)
+**Fatih Kalem 2**: [Yahya Eren Sevim](https://github.com/YahyaSvm) (YhySvm)
 
 İlk Fatih Kalem (1.0), Fizik Öğretmeni **Hasan Yunus ATEŞ** tarafından Milli Eğitim
-Bakanlığı YEĞİTEK için yazılmıştır. Menü görselleri o sürümden gelmektedir ve hakları
-Milli Eğitim Bakanlığına aittir. Ayrıntılar için [LICENSE](LICENSE) dosyasına bakın.
+Bakanlığı YEĞİTEK için yazılmıştır; Windows sürümü bu programın üzerine kuruludur ve
+o sürümün hakları Milli Eğitim Bakanlığına aittir. 2.2 ile birlikte menü görselleri ve
+logo yeniden tasarlanmıştır. Ayrıntılar için [LICENSE](LICENSE) dosyasına bakın.
 
 <div align="center">
 <br>

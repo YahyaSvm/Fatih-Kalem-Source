@@ -1,8 +1,45 @@
 # Değişiklik Günlüğü
 
+## 2.2.0 — 2026-12-16
+
+### Yeni görünüm
+- Tüm menü simgeleri yenilendi: sade çizgi simgeler, tek vurgu rengi, yüksek çözünürlüklü
+  ekranlarda net görünüm. Menülerin yerleşimi ve dokunma noktaları değişmedi.
+- Yeni logo ve açılış ekranı.
+
+### Düzeltme (Pardus / Linux)
+- Bir düğmeyi basılı tuttuktan sonra (ör. son favoriyi silince) ana menü düğmelerinin
+  tepki vermemesi düzeltildi.
+- Otomatik kayıt: her ders kendi dosyasına yazılıyor; aynı dakikada başlayan yeni ders
+  eskisinin üzerine yazmıyor, 30 ders saklanıyor. Kayıt hatası artık bir kez bildiriliyor.
+  Kayıt arka planda yapıldığından çizim takılmıyor.
+- Ders açarken tahtadaki çizimler kaybolmuyor (önce kaydediliyor; otomatik kayıt
+  kapalıysa onay soruluyor).
+- Bozuk ya da hazırlanmış `.fkalem` dosyaları açılışta doğrulanıyor; boyut sınırları ve
+  güvenli görsel çıkarma eklendi.
+- Araçlar paneli ekranın sağ kenarına yakınken artık ekran dışına taşmıyor.
+- İki parmak jesti sırasında ilk parmak kalkınca yarım kalan sürükleme/seçim sıfırlanıyor.
+- Yeniden seçilen kütüphane görselinde Geri Al görseli yok etmiyor.
+- Kesikli çizgi uç noktaya kadar çiziliyor; çok kısa çizgiler kaybolmuyor.
+- Aynı saniyede alınan ekran görüntüleri birbirinin üzerine yazmıyor; Wayland'de
+  yakalama başarısızsa siyah sayfa yerine uyarı gösteriliyor.
+- Sayfa şablonları açılışı yavaşlatmıyor; kullanıcının değiştirdiği şablonların
+  üzerine yazılmıyor.
+- Dolma kalem çizimi ~30 kat, silgi belirgin biçimde hızlandı; görsel önbelleği sınırlandı.
+
+### Düzeltme (Windows)
+- Beklenmeyen bir hata artık programı kapatıp çizimleri silmiyor; hata günlüğe yazılıyor.
+- Ayarlar (favoriler, kalem, renk) yeni sürüme geçince sıfırlanmıyor.
+- Sürüm numarası tek yerden geliyor; Hakkında doğru sürümü gösteriyor.
+- Güncelleme denetimi: yöneticiler kapatabiliyor (`HKLM\SOFTWARE\Policies\Fatih Kalem`,
+  `DisableUpdateCheck=1`), okul ağında başarısız olunca her açılışta yeniden denemiyor.
+- Bozuk arka plan sayfası Geri Al'ı bozmuyor ve dosyayı kilitli tutmuyor.
+- Kurulum: "tüm kullanıcılar" kurulumunda otomatik başlatma her hesapta çalışıyor;
+  kaldırınca ayarlar ve otomatik başlatma kaydı temizleniyor.
+
 ## 2.1.1 — 2026-10-06
 
-### Düzeltme
+### Düzeltme (yalnızca Pardus / Linux; Windows'ta davranış değişmedi)
 - El moduna geçerken temizlenen çizimler artık kaybolmuyor: kalemi yeniden açıp
   **Silgi → Geri Al**'a basınca tüm sayfalarıyla geri geliyor (**Yinele** ile tekrar
   temizlenir). Ders ayrıca otomatik olarak diske de kaydediliyor.

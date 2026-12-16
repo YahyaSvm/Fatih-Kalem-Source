@@ -130,6 +130,8 @@ def arrow(p0, p1, color, size):
     ang, length = head.get(size, (25, 30))
     x0, y0 = p0
     x1, y1 = p1
+    if math.hypot(x1 - x0, y1 - y0) < 1.0:
+        return []                # sıfır uzunluklu ok çizilmez
     theta = math.atan2(y1 - y0, x1 - x0)
     pts = [p0, p1]
     for sign in (1, -1):
@@ -149,10 +151,14 @@ def dash_line(p0, p1, color, size):
         return []
     ux, uy = (x1 - x0) / length, (y1 - y0) / length
     out = []
-    n = int(round(length / dash / 2.0))
+    # Parça sayısı, çizgi bir parçayla başlayıp bir parçayla bitecek şekilde
+    # seçilir; parça boyu buna göre hafifçe esnetilir (uç noktaya ulaşır,
+    # çok kısa çizgiler de en az bir parça olarak görünür).
+    n = max(1, int(round((length + dash) / (2.0 * dash))))
+    seg = length / (2 * n - 1)
     for i in range(n):
-        a = 2 * i * dash
-        b = min(length, a + dash)
+        a = 2 * i * seg
+        b = min(length, a + seg)
         out.append(_shape_stroke([(x0 + ux * a, y0 + uy * a),
                                   (x0 + ux * b, y0 + uy * b)], color, size))
     return out

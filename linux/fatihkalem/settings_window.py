@@ -63,6 +63,22 @@ def _surface_pixbuf(name, size=None):
         return None
 
 
+_css_installed = False
+
+
+def _install_css():
+    """Ekran geneli CSS yalnızca bir kez eklenir (her açılışta değil)."""
+    global _css_installed
+    if _css_installed:
+        return
+    provider = Gtk.CssProvider()
+    provider.load_from_data(CSS)
+    Gtk.StyleContext.add_provider_for_screen(
+        Gdk.Screen.get_default(), provider,
+        Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+    _css_installed = True
+
+
 class SettingsWindow(Gtk.Window):
     def __init__(self, kalem):
         super().__init__(title=_("Fatih Kalem - Ayarlar"))
@@ -76,11 +92,7 @@ class SettingsWindow(Gtk.Window):
         self.set_icon_name("fatih-kalem")
         self.get_style_context().add_class("fk-settings")
 
-        provider = Gtk.CssProvider()
-        provider.load_from_data(CSS)
-        Gtk.StyleContext.add_provider_for_screen(
-            Gdk.Screen.get_default(), provider,
-            Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        _install_css()
 
         header = Gtk.HeaderBar(title=_("Ayarlar"), show_close_button=True)
         self.set_titlebar(header)

@@ -1,8 +1,8 @@
 ; Fatih Kalem - Windows kurulum sihirbazı (Inno Setup 6)
-; Derleme: iscc /DAppVersion=2.1.0 /DSourceDir=..\dist\windows-build installer\fatih-kalem.iss
+; Derleme: iscc /DAppVersion=2.2.0 /DSourceDir=..\dist\windows-build installer\fatih-kalem.iss
 
 #ifndef AppVersion
-  #define AppVersion "2.1.0"
+  #define AppVersion "2.2.0"
 #endif
 #ifndef SourceDir
   #define SourceDir "..\dist\windows-build"
@@ -65,11 +65,19 @@ Name: "{group}\{cm:UninstallProgram,{#AppName}}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
 
 [Registry]
-; Programın kendi "Otomatik başlat" ayarıyla aynı kayıt (tırnaklı yol)
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Fatih Pen"; ValueData: """{app}\{#AppExe}"""; Tasks: autostart; Flags: uninsdeletevalue
+; Programın kendi "Otomatik başlat" ayarıyla aynı kayıt (tırnaklı yol).
+; HKA: "tüm kullanıcılar" (yönetici) kurulumunda HKLM'ye, aksi hâlde HKCU'ya
+; yazılır; böylece yönetici kurduğunda her öğretmen hesabında açılır.
+Root: HKA; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Fatih Pen"; ValueData: """{app}\{#AppExe}"""; Tasks: autostart; Flags: uninsdeletevalue
+; Otomatik başlatma program içinden açıldıysa, kaldırınca silinmiş exe'yi
+; gösteren bir Run kaydı kalmasın.
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "Fatih Pen"; Flags: uninsdeletevalue dontcreatekey
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{localappdata}\Fatih Kalem"
+; .NET kullanıcı ayarları (user.config) şirket adlı klasördedir
+Type: filesandordirs; Name: "{localappdata}\Yahya Eren Sevim (YhySvm)\Fatih_Kalem.exe_*"
+Type: dirifempty; Name: "{localappdata}\Yahya Eren Sevim (YhySvm)"

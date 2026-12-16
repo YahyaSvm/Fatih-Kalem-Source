@@ -216,6 +216,8 @@ def with_arrow(stroke):
         back = a
         if acc > 20:
             break
+    if math.hypot(end[0] - back[0], end[1] - back[1]) < 1.0:
+        return [stroke]          # dokunma / sıfır uzunluk: yön yok, ok başı ekleme
     theta = math.atan2(end[1] - back[1], end[0] - back[0])
     w = max(stroke.width, stroke.height)
     length = max(16.0, 4.5 * w)
@@ -231,7 +233,9 @@ def with_arrow(stroke):
 def chunk(stroke, max_points=1500):
     """Çok uzun çizgileri parçalar: silgi ve çizim hızlanır."""
     pts = stroke.points
-    if len(pts) <= max_points:
+    if len(pts) <= max_points or stroke.highlighter:
+        # Fosforlu kalem tek parça kalır: parçalar ayrı yarı saydam
+        # katmanlarda çizildiğinden birleşim yerleri koyulaşırdı.
         return [stroke]
     out = []
     for i in range(0, len(pts) - 1, max_points):

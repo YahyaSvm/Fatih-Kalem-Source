@@ -3213,16 +3213,65 @@ public class MainWindow : Window, IComponentConnector
 		InitializeComponent();
 		CreateByLine();
 		SetAboutTexts();
-		CheckForUpdates();
+		// Güncelleme denetimi Window_Loaded'da, tek örnek denetiminden sonra
+		// başlatılır (/PreLoad ya da ikinci örnek ağ isteği yapmasın).
 	}
 
 	private const string GitHubUrl = "https://github.com/YahyaSvm/Fatih-Kalem-Source";
 
-	private const string CurrentVersion = "2.1.1";
+	// Sürüm tek kaynaktan gelir: Properties/AssemblyInfo.cs (CI, etiketle
+	// uyuştuğunu denetler). Elle tutulan kopyalar artık yok.
+	private static readonly string CurrentVersion = GetAppVersion();
+
+	private static string GetAppVersion()
+	{
+		Version v = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
+		return (v.Build > 0) ? (v.Major + "." + v.Minor + "." + v.Build) : (v.Major + "." + v.Minor);
+	}
+
+	// Yöneticiler güncelleme denetimini kapatabilir:
+	//   HKLM\SOFTWARE\Policies\Fatih Kalem  DisableUpdateCheck (DWORD) = 1
+	// ya da FATIHKALEM_NO_UPDATE_CHECK=1 ortam değişkeni.
+	private static bool IsUpdateCheckDisabled()
+	{
+		try
+		{
+			if (Environment.GetEnvironmentVariable("FATIHKALEM_NO_UPDATE_CHECK") == "1")
+			{
+				return true;
+			}
+			using (Microsoft.Win32.RegistryKey key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey("SOFTWARE\\Policies\\Fatih Kalem"))
+			{
+				object value = key?.GetValue("DisableUpdateCheck");
+				return value is int && (int)value != 0;
+			}
+		}
+		catch (Exception)
+		{
+			return false;
+		}
+	}
+
+	// Tarayıcı/ilişkilendirme olmayan kilitli tahtalarda program çökmesin.
+	private static void OpenUrl(string url)
+	{
+		try
+		{
+			Process.Start(url);
+		}
+		catch (Exception ex)
+		{
+			canvas.Application.LogError("Bağlantı açılamadı: " + url, ex);
+		}
+	}
 
 	// Açılıştan sonra arka planda GitHub'daki son sürümü denetler (günde en çok bir kez).
 	private void CheckForUpdates()
 	{
+		if (IsUpdateCheckDisabled())
+		{
+			return;
+		}
 		string stateDir = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Fatih Kalem");
 		string statePath = System.IO.Path.Combine(stateDir, "guncelleme.txt");
 		string dismissed = "";
@@ -3258,42 +3307,52 @@ public class MainWindow : Window, IComponentConnector
 					json = client.DownloadString(api);
 				}
 				System.Text.RegularExpressions.Match match = System.Text.RegularExpressions.Regex.Match(json, "\"tag_name\"\\s*:\\s*\"v?([0-9.]+)\"");
-				System.IO.Directory.CreateDirectory(stateDir);
-				System.IO.File.WriteAllLines(statePath, new string[2] { DateTime.Now.ToString("o"), dismissed });
-				if (!match.Success)
-				{
-					return;
-				}
-				string latest = match.Groups[1].Value;
-				if (!IsNewerVersion(latest, CurrentVersion) || latest == dismissed)
-				{
-					return;
-				}
+				string latest = match.Success ? match.Groups[1].Value : null;
 				base.Dispatcher.BeginInvoke((Action)delegate
 				{
+					// Zaman damgası pencere hâlâ açıkken yazılır: program bu
+					// arada kapandıysa bildirim 20 saat boyunca kaybolmaz.
+					WriteUpdateState(stateDir, statePath, dismissed);
+					if (latest == null || !IsNewerVersion(latest, CurrentVersion) || latest == dismissed)
+					{
+						return;
+					}
 					MessageBoxResult answer = MessageBox.Show(this,
 						"Fatih Kalem'in yeni bir sürümü var: " + latest + "\n\nİndirme sayfası açılsın mı?",
 						"Fatih Kalem", MessageBoxButton.YesNo, MessageBoxImage.Information);
 					if (answer == MessageBoxResult.Yes)
 					{
-						Process.Start(GitHubUrl + "/releases/latest");
+						OpenUrl(GitHubUrl + "/releases/latest");
 					}
 					else
 					{
-						try
-						{
-							System.IO.File.WriteAllLines(statePath, new string[2] { DateTime.Now.ToString("o"), latest });
-						}
-						catch (Exception)
-						{
-						}
+						WriteUpdateState(stateDir, statePath, latest);
 					}
 				});
 			}
-			catch (Exception)
+			catch (Exception ex)
 			{
+				// Okul ağlarında GitHub API sınırı (403) ya da filtre: sessizce
+				// geç ama her açılışta yeniden deneme; 20 saat sonra tekrar dene.
+				canvas.Application.LogError("Güncelleme denetlenemedi", ex);
+				base.Dispatcher.BeginInvoke((Action)delegate
+				{
+					WriteUpdateState(stateDir, statePath, dismissed);
+				});
 			}
 		});
+	}
+
+	private static void WriteUpdateState(string stateDir, string statePath, string dismissed)
+	{
+		try
+		{
+			System.IO.Directory.CreateDirectory(stateDir);
+			System.IO.File.WriteAllLines(statePath, new string[2] { DateTime.Now.ToString("o"), dismissed ?? "" });
+		}
+		catch (Exception)
+		{
+		}
 	}
 
 	private static bool IsNewerVersion(string remote, string local)
@@ -3306,7 +3365,7 @@ public class MainWindow : Window, IComponentConnector
 	// Ayarlar > Hakkında: sürüm, geliştirici ve GitHub bağlantısı.
 	private void SetAboutTexts()
 	{
-		lblVersion.Content = "Sürüm 2.1";
+		lblVersion.Content = "Sürüm " + CurrentVersion;
 		lblWebLink.Content = "GitHub Sayfası";
 		textBlockAbout.Inlines.Clear();
 		textBlockAbout.Inlines.Add(new Bold(new Run("Fatih Kalem 2.1")));
@@ -3542,6 +3601,7 @@ public class MainWindow : Window, IComponentConnector
 						IL_003e:
 						num2 = 6;
 						CheckPrevinstanceAndCommandLineArguments();
+						CheckForUpdates();
 						goto IL_0046;
 						IL_0046:
 						num2 = 7;
@@ -14591,7 +14651,7 @@ public class MainWindow : Window, IComponentConnector
 	private void lblWebLink_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
 	{
 		AnimationFadeIn(RuntimeHelpers.GetObjectValue(sender), 800);
-		Process.Start(GitHubUrl);
+		OpenUrl(GitHubUrl);
 		imgHandAndPen_PreviewMouseLeftButtonUp(null, null);
 	}
 
@@ -16275,15 +16335,24 @@ public class MainWindow : Window, IComponentConnector
 		{
 			try
 			{
+				// Görsel önce yüklenir: bozuk/desteklenmeyen dosyada tuvale boş bir
+				// Image eklenip Geri Al'ın yanlış öğeyi gizlemesi önlenir.
+				// OnLoad: dosya kilitli kalmaz; "#" içeren yollar da açılır.
+				BitmapImage bitmap = new BitmapImage();
+				bitmap.BeginInit();
+				bitmap.CacheOption = BitmapCacheOption.OnLoad;
+				bitmap.UriSource = new Uri(System.IO.Path.GetFullPath(fileName), UriKind.Absolute);
+				bitmap.EndInit();
+				bitmap.Freeze();
 				cnvBackgroundPaper.Width = base.Width;
 				cnvBackgroundPaper.Height = base.Height;
 				Image image = new Image();
-				cnvBackgroundPaper.Children.Add(image);
 				image.Width = base.Width;
 				image.Height = base.Height;
 				RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.HighQuality);
 				image.Stretch = Stretch.Fill;
-				image.Source = new BitmapImage(new Uri(fileName));
+				image.Source = bitmap;
+				cnvBackgroundPaper.Children.Add(image);
 				cnvBackgroundPaper.Visibility = Visibility.Visible;
 				AnimationFadeIn(image, 300);
 				if (cnvCurtain.Visibility == Visibility.Visible)

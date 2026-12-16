@@ -6,6 +6,7 @@ bile ayar dosyası bozulmaz.
 """
 
 import json
+import logging
 import os
 import tempfile
 
@@ -90,7 +91,7 @@ class Settings:
             with open(path, encoding="utf-8") as f:
                 data = json.load(f)
             return data if isinstance(data, dict) else {}
-        except (OSError, ValueError):
+        except (OSError, ValueError, RecursionError):
             return {}
 
     def load(self):
@@ -133,17 +134,24 @@ class Settings:
         self.values["RecentColors"] = ([h] + lst)[:MAX_RECENT_COLORS]
 
     def save(self):
-        os.makedirs(os.path.dirname(self.path), exist_ok=True)
-        fd, tmp = tempfile.mkstemp(prefix=".ayarlar-", dir=os.path.dirname(self.path))
+        """Atomik yazar. Başarısızlık programı düşürmez; False döner ve
+        günlüğe yazılır (ayar klasörü yazılamaz, disk dolu vb.)."""
+        tmp = None
         try:
+            os.makedirs(os.path.dirname(self.path), exist_ok=True)
+            fd, tmp = tempfile.mkstemp(prefix=".ayarlar-", dir=os.path.dirname(self.path))
             with os.fdopen(fd, "w", encoding="utf-8") as f:
                 json.dump(self.values, f, ensure_ascii=False, indent=2)
             os.replace(tmp, self.path)
-        except OSError:
-            try:
-                os.unlink(tmp)
-            except OSError:
-                pass
+            return True
+        except (OSError, TypeError, ValueError):
+            logging.getLogger("fatih-kalem").exception("Ayarlar kaydedilemedi")
+            if tmp is not None:
+                try:
+                    os.unlink(tmp)
+                except OSError:
+                    pass
+            return False
 
     def __getitem__(self, key):
         return self.values[key]

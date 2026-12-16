@@ -1,3 +1,15 @@
+fatih-kalem (2.2.0) stable; urgency=medium
+
+  * Yeni, sade simge seti; menü yerleşimi ve dokunma noktaları aynı.
+  * Basılı tutmadan sonra ana menü düğmelerinin tepkisiz kalması düzeltildi.
+  * Otomatik kayıt her dersi kendi dosyasına yazar; kayıt arka planda yapılır.
+  * Ders açarken tahtadaki çizimler kaybolmaz.
+  * Bozuk ders dosyaları açılışta güvenle reddedilir.
+  * Dolma kalem ve silgi belirgin biçimde hızlandı.
+  * Araçlar panelinin ekran dışına taşması ve çeşitli küçük hatalar düzeltildi.
+
+ -- Yahya Eren Sevim (YhySvm) <157166081+YahyaSvm@users.noreply.github.com>  Wed, 16 Dec 2026 18:00:00 +0300
+
 fatih-kalem (2.1.1) stable; urgency=medium
 
   * El moduna geçerken temizlenen çizimler Geri Al ile tüm sayfalarıyla geri gelir.

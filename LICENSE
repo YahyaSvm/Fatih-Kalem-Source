@@ -1,11 +1,14 @@
-Fatih Kalem 2.0
+Fatih Kalem 2
 Copyright (c) 2025-2026 Yahya Eren Sevim (YhySvm)
 
 İlk Fatih Kalem (1.0), Fizik Öğretmeni Hasan Yunus ATEŞ tarafından Milli
 Eğitim Bakanlığı Yenilik ve Eğitim Teknolojileri Genel Müdürlüğü (YEĞİTEK)
-için yazılmıştır. Windows sürümünün temelini oluşturan kod ile menü
-görselleri ve simgeler (resources/, linux/data/images/, app.ico) o sürümden
-gelmektedir ve bunların tüm hakları Milli Eğitim Bakanlığına aittir.
+için yazılmıştır. Windows sürümünün temelini oluşturan kod ile program
+simgesi (app.ico) o sürümden gelmektedir ve bunların tüm hakları Milli
+Eğitim Bakanlığına aittir.
+
+Menü görselleri ve logo (resources/, linux/data/images/, design/ikonlar/)
+2.2 sürümünde yeniden tasarlanmıştır; bunlar o sürümden gelmez.
 
 Bu depo, Fatih Projesi etkileşimli tahtalarında kullanılmak ve eğitim
 amaçlı geliştirme yapmak için yayımlanmaktadır. Yukarıda belirtilen

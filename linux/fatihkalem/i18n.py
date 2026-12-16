@@ -93,6 +93,13 @@ EN = {
     "Kaydedildi: %s": "Saved: %s",
     "Kaydedilemedi: %s": "Could not save: %s",
     "Açılamadı: %s": "Could not open: %s",
+    "Otomatik kayıt yapılamadı: %s": "Autosave failed: %s",
+    "Tahtadaki kaydedilmemiş çizimler kapanacak. Devam edilsin mi?":
+        "Unsaved drawings on the board will be closed. Continue?",
+    "Ekran görüntüsü alınamadı. Wayland oturumunda ekran yakalama desteklenmiyor olabilir.":
+        "Could not take a screenshot. Screen capture may not be supported in a Wayland session.",
+    "Paylaşım başlatılamadı.": "Could not start sharing.",
+    "Bağlantı açılamadı: %s": "Could not open link: %s",
     "Telefonunuzla QR kodu okutun": "Scan the QR code with your phone",
     "Aynı ağdaki cihazlar bu adresten indirebilir:":
         "Devices on the same network can download from:",

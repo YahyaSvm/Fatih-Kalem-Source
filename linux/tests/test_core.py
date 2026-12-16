@@ -233,9 +233,20 @@ def test_arrow_has_head():
 
 
 def test_dash_line_segments():
-    segs = st.dash_line((0, 0), (200, 0), (0, 0, 0), 5)   # parça 20 px
-    assert len(segs) == 5
+    segs = st.dash_line((0, 0), (200, 0), (0, 0, 0), 5)   # parça ~20 px
+    assert 5 <= len(segs) <= 6
     assert all(max(p[0] for p in s.points) - min(p[0] for p in s.points) <= 20.01 for s in segs)
+    # çizgi bir parçayla başlar ve uç noktaya kadar ulaşır
+    assert min(p[0] for p in segs[0].points) == pytest.approx(0)
+    assert max(p[0] for p in segs[-1].points) == pytest.approx(200)
+
+
+def test_dash_line_short_is_visible():
+    assert len(st.dash_line((0, 0), (8, 0), (0, 0, 0), 5)) == 1
+
+
+def test_zero_length_arrow_is_empty():
+    assert st.arrow((5, 5), (5, 5), (0, 0, 0), 5) == []
 
 
 def test_triangle_closed():

@@ -178,8 +178,42 @@ def test_autosave_keeps_latest(tmp_path, monkeypatch):
     b = Book()
     assert lesson.autosave(b, 10, 10) is None          # boş ders kaydedilmez
     b.current.commit(b.current.scene.replace(strokes=(stroke_of([(0, 0), (5, 5)]),)))
-    p = lesson.autosave(b, 10, 10)
-    assert p and os.path.exists(p)
+    p, name = lesson.autosave(b, 10, 10)
+    assert os.path.exists(p)
+    # aynı ders aynı dosyaya yazılır
+    p2, name2 = lesson.autosave(b, 10, 10, name=name)
+    assert (p2, name2) == (p, name)
+    # yeni ders (aynı dakikada bile) eskisinin üzerine yazmaz
+    b2 = Book()
+    b2.current.commit(b2.current.scene.replace(strokes=(stroke_of([(1, 1), (9, 9)]),)))
+    p3, name3 = lesson.autosave(b2, 10, 10)
+    assert name3 != name and os.path.exists(p) and os.path.exists(p3)
+
+
+def test_load_lesson_rejects_bad_data(tmp_path, monkeypatch):
+    import json
+    import zipfile
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+
+    def write(pages):
+        path = str(tmp_path / "bozuk.fkalem")
+        with zipfile.ZipFile(path, "w") as z:
+            z.writestr("ders.json", json.dumps({"format": 1, "pages": pages}))
+        return path
+
+    # boş çizgi ve boş dolgu sessizce atlanır, boyutlar sınırlanır
+    book, _ = lesson.load_lesson(write([{"strokes": [{"p": [], "c": [0, 0, 0], "w": 2, "h": 2}],
+                                         "fills": [{"points": [], "color": [0, 0, 0]}],
+                                         "library": []}]))
+    assert book.pages[0].scene.is_empty()
+    # bozuk renk / nokta açılışta temiz hata verir
+    for page in ({"strokes": [{"p": [[1, 2, 0.5]], "c": [0, 0]}]},
+                 {"strokes": [{"p": [[1]], "c": [0, 0, 0]}]},
+                 {"strokes": "x"}):
+        with pytest.raises(lesson.LessonError):
+            lesson.load_lesson(write([page]))
+    with pytest.raises(lesson.LessonError):
+        lesson.load_lesson(write("sayfa"))
 
 
 # --------------------------------------------------------------------- QR --

@@ -13,9 +13,12 @@ görüntüsü + X11 şekil (SHAPE) yöntemi kullanılır; böylece eski Faz-1
 tahtalarında da çalışır.
 """
 
+import logging
 import math
 import os
+import threading
 import time
+from collections import OrderedDict
 
 import cairo
 import gi
@@ -24,7 +27,7 @@ gi.require_version("Gdk", "3.0")
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gdk, GLib, Gtk  # noqa: E402
 
-from . import i18n, papers, render, resources as res  # noqa: E402
+from . import i18n, lesson, papers, render, resources as res  # noqa: E402
 from . import styles as st  # noqa: E402
 from . import tools as tl  # noqa: E402
 from .config import MAX_FAVOURITES, hex_to_rgb, rgb_to_hex  # noqa: E402
@@ -121,10 +124,12 @@ class KalemWindow(FeaturesMixin, Gtk.Window):
         self.last_eraser_pt = None
         self.eraser_cursor = None
         self.lib_item = None        # düzenlenen kütüphane görseli
+        self._lib_orig = None       # yeniden seçildiyse (sıra, ilk hâli)
         self.lib_mode = None        # 'move' | 'resize' | 'rotate'
         self.lib_grab = None
         self.gesture = None         # {'start':(x,y), 'pos':(x,y), 'dir':..}
         self.gesture_anim = None    # (görsel, x, y, başlangıç zamanı)
+        self._gesture_fade_source = 0
         self.drag = None            # menü sürükleme
         self.press_target = None
         self.long_press_id = 0
@@ -143,7 +148,9 @@ class KalemWindow(FeaturesMixin, Gtk.Window):
         self._grab_pending = False
         self.base = None            # sahne önbelleği
         self.live_surface = None
-        self._image_cache = {}
+        self._image_cache = OrderedDict()   # yol -> yüzey (LRU)
+        self._shape_pending = False
+        self._scene_mask_cache = None
         self._init_features()
         self._setup_window(monitor_index)
 
@@ -222,10 +229,16 @@ class KalemWindow(FeaturesMixin, Gtk.Window):
         self.get_window().set_events(self.get_window().get_events()
                                      | Gdk.EventMask.TOUCH_MASK)
         self._place_toolbar_at_start()
-        try:
-            papers.ensure_papers(self.W, self.H)
-        except Exception:
-            pass
+        w, h = self.W, self.H
+
+        def make_papers():
+            try:
+                papers.ensure_papers(w, h)
+                lesson.prune_image_cache()
+            except Exception:
+                logging.getLogger("fatih-kalem").exception("Sayfa şablonları üretilemedi")
+        # 12 tam ekran PNG eski tahtalarda açılışı yavaşlatmasın
+        threading.Thread(target=make_papers, name="sayfalar", daemon=True).start()
         self._update_input_shape()
 
     def _place_toolbar_at_start(self):
@@ -322,10 +335,35 @@ class KalemWindow(FeaturesMixin, Gtk.Window):
         self.input_shape_combine_region(region)
         if not self.composited:
             # Saydamlık yok: pencereyi (X11 SHAPE ile) görünen içeriğin,
-            # yani çizimlerin ve menünün piksel şekline kırp.
+            # yani çizimlerin ve menünün piksel şekline kırp. Pahalı olduğu
+            # için (menü sürüklenirken her olayda çağrılır) kareye bir kez yapılır.
             self.backdrop = None
-            self.shape_combine_region(
-                Gdk.cairo_region_create_from_surface(self._content_mask()))
+            if not self._shape_pending:
+                self._shape_pending = True
+                GLib.timeout_add(16, self._apply_content_shape)
+
+    def _apply_content_shape(self):
+        self._shape_pending = False
+        if self.composited or self.wants_full_input() or self.get_window() is None:
+            return False
+        self.shape_combine_region(
+            Gdk.cairo_region_create_from_surface(self._content_mask()))
+        return False
+
+    def _scene_mask(self):
+        """Sahnenin 1 bitlik maskesi; sahne değişmedikçe yeniden çizilmez."""
+        scene = self.history.scene
+        key = (id(scene), self.W, self.H)
+        cached = self._scene_mask_cache
+        if cached is not None and cached[0] == key and cached[1] is scene:
+            return cached[2]
+        surf = cairo.ImageSurface(cairo.FORMAT_A1, self.W, self.H)
+        if not scene.is_empty():
+            cr = cairo.Context(surf)
+            cr.set_antialias(cairo.ANTIALIAS_NONE)
+            self._render_scene(cr)
+        self._scene_mask_cache = (key, scene, surf)
+        return surf
 
     def _content_mask(self):
         # 1 bitlik maske: yarıdan saydam pikseller (gölge, kenar yumuşatma)
@@ -334,7 +372,8 @@ class KalemWindow(FeaturesMixin, Gtk.Window):
         cr = cairo.Context(surf)
         cr.set_antialias(cairo.ANTIALIAS_NONE)
         if not self.history.scene.is_empty():
-            self._render_scene(cr)
+            cr.set_source_surface(self._scene_mask(), 0, 0)
+            cr.paint()
         if self.overlays:
             self.draw_overlays(cr)
         self.toolbar.draw(cr)
@@ -379,21 +418,42 @@ class KalemWindow(FeaturesMixin, Gtk.Window):
         surf.set_device_scale(scale, scale)
         return surf
 
+    _MISSING = object()
+    _CACHE_LIMIT = 200 * 1024 * 1024      # çözülmüş görseller için üst sınır
+
     def _load_picture(self, path):
-        surf = self._image_cache.get(path)
-        if surf is None:
-            try:
-                from gi.repository import GdkPixbuf
-                pb = GdkPixbuf.Pixbuf.new_from_file(path)
-                pb = pb.apply_embedded_orientation() or pb
-                surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, pb.get_width(), pb.get_height())
-                cr = cairo.Context(surf)
-                Gdk.cairo_set_source_pixbuf(cr, pb, 0, 0)
-                cr.paint()
-            except Exception:
-                surf = None
-            self._image_cache[path] = surf
+        cache = self._image_cache
+        surf = cache.get(path, None)
+        if surf is self._MISSING:
+            return None                     # yüklenemeyeni her çizimde yeniden deneme
+        if surf is not None:
+            cache.move_to_end(path)         # en son kullanılan
+            return surf
+        try:
+            from gi.repository import GdkPixbuf
+            pb = GdkPixbuf.Pixbuf.new_from_file(path)
+            pb = pb.apply_embedded_orientation() or pb
+            surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, pb.get_width(), pb.get_height())
+            cr = cairo.Context(surf)
+            Gdk.cairo_set_source_pixbuf(cr, pb, 0, 0)
+            cr.paint()
+        except Exception:
+            cache[path] = self._MISSING
+            return None
+        cache[path] = surf
+        self._trim_image_cache()
         return surf
+
+    def _trim_image_cache(self):
+        """Bellek sınırını aşınca en uzun süredir kullanılmayanları at."""
+        cache = self._image_cache
+
+        def size(v):
+            return 0 if v is self._MISSING else v.get_stride() * v.get_height()
+        total = sum(size(v) for v in cache.values())
+        while total > self._CACHE_LIMIT and len(cache) > 1:
+            _k, v = cache.popitem(last=False)
+            total -= size(v)
 
     def _paint_library_item(self, cr, item, alpha=1.0):
         surf = self._load_picture(item.path)
@@ -705,7 +765,7 @@ class KalemWindow(FeaturesMixin, Gtk.Window):
                 if self.gesture is None:
                     self.pointer_up(x, y)
                 else:
-                    self._reset_press()
+                    self._abort_primary(x, y)
             elif role == "gesture":
                 self.gesture_up()
         return True
@@ -713,6 +773,9 @@ class KalemWindow(FeaturesMixin, Gtk.Window):
     # ------------------------------------------------------- birincil basış
     def pointer_down(self, x, y, pressure, eraser_tip):
         self._cancel_mover()
+        # Önceki basılı tutma bu basışı etkilemesin (aksi hâlde ana düğmeler
+        # kalıcı olarak tepkisiz kalabiliyordu).
+        self.long_press_fired = False
         hit = self.toolbar.hit_button(x, y)
         sub = self.toolbar.hit_submenu(x, y)
         side = self._side_arrow_at(x, y)
@@ -852,6 +915,23 @@ class KalemWindow(FeaturesMixin, Gtk.Window):
         if getattr(self, "_eraser_tip_restore", False):
             self._eraser_tip_restore = False
             self.draw_state = self.state_before
+
+    def _abort_primary(self, x, y):
+        """Jest sürerken ilk parmak kalktı: yarım kalan etkileşimleri kapat,
+        aksi hâlde sonraki dokunuş çizmek yerine menüyü/seçimi taşır."""
+        self._reset_press()
+        self.press_target = None
+        if self.drag is not None:
+            self.drag = None
+            self._update_input_shape()
+        if self.lib_mode is not None:
+            self.lib_mode = None
+            self.lib_grab = None
+        if self.curtain_sel is not None:
+            self.curtain_sel = None
+        if self.draw_state == st.SELECT and self.sel_mode:
+            self.select_release(x, y)
+        self.queue_draw()
 
     def _reset_press(self):
         if self.long_press_id:
@@ -1182,7 +1262,11 @@ class KalemWindow(FeaturesMixin, Gtk.Window):
     def activate_background(self):
         self.collapse_submenus()
         self.place_library_item()
-        folder = papers.ensure_papers(self.W, self.H)
+        try:
+            folder = papers.ensure_papers(self.W, self.H)
+        except Exception:
+            logging.getLogger("fatih-kalem").exception("Sayfa şablonları üretilemedi")
+            folder = papers.papers_dir()
         path = self._choose_image(_("Arka Plan Sayfası Seç"), folder)
         if not path or self._load_picture(path) is None:
             return
@@ -1258,12 +1342,42 @@ class KalemWindow(FeaturesMixin, Gtk.Window):
         if self.lib_item is None:
             return
         item = self.lib_item
+        orig = self._lib_orig
         self.lib_item = None
         self.lib_mode = None
-        sc = self.history.scene
-        self.history.commit(sc.replace(library=sc.library + (item,)))
+        self._lib_orig = None
+        if orig is not None and self.history.scene is orig[2]:
+            # Yeniden seçilen görsel: çıkarma adımını geri sar, tek bir adımda
+            # yerinde güncelle (hiç oynatılmadıysa geçmişe hiçbir şey eklenmez).
+            index, original, _ = orig
+            self.history.rollback()
+            if not item.same_geometry(original):
+                sc = self.history.scene
+                lib = sc.library[:index] + (item,) + sc.library[index + 1:]
+                self.history.commit(sc.replace(library=lib))
+        else:
+            sc = self.history.scene
+            self.history.commit(sc.replace(library=sc.library + (item,)))
         self._update_input_shape()
         self.scene_changed()
+
+    def discard_library_edit(self):
+        """Geri Al: düzenlenen görseli eski hâline/yerine döndür."""
+        if self.lib_item is None:
+            return False
+        orig = self._lib_orig
+        if orig is not None and self.history.scene is not orig[2]:
+            # Arada başka değişiklik olmuş: görseli kaybetme, yerleştir.
+            self.place_library_item()
+            return False
+        self.lib_item = None
+        self.lib_mode = None
+        self._lib_orig = None
+        if orig is not None and self.history.scene is orig[2]:
+            self.history.rollback()
+        self._update_input_shape()
+        self.scene_changed()
+        return True
 
     def reselect_library(self, x, y):
         sc = self.history.scene
@@ -1275,6 +1389,7 @@ class KalemWindow(FeaturesMixin, Gtk.Window):
                 lib = sc.library[:i] + sc.library[i + 1:]
                 self.history.commit(sc.replace(library=lib))
                 self.lib_item = item
+                self._lib_orig = (i, item.clone(), self.history.scene)
                 self._update_input_shape()
                 self.scene_changed()
                 return True
@@ -1333,11 +1448,19 @@ class KalemWindow(FeaturesMixin, Gtk.Window):
                 self.activate_pen()
             name = targets[direction][1]
         self.gesture_anim = (name, anim_pos[0], anim_pos[1], time.monotonic())
+        if self._gesture_fade_source:
+            return              # bir solma zamanlayıcısı zaten çalışıyor
 
         def fade():
+            anim = self.gesture_anim
+            if anim is not None and time.monotonic() - anim[3] > 3.0:
+                self.gesture_anim = None    # çizim hiç gelmese de dur
             self.queue_draw()
-            return self.gesture_anim is not None
-        GLib.timeout_add(40, fade)
+            if self.gesture_anim is None:
+                self._gesture_fade_source = 0
+                return False
+            return True
+        self._gesture_fade_source = GLib.timeout_add(40, fade)
 
     def _return_from_eraser(self):
         if self.state_before in st.SHAPES:
@@ -1383,6 +1506,9 @@ class KalemWindow(FeaturesMixin, Gtk.Window):
         def tick():
             alive = self.mover is not None and self.mover.step(self.toolbar, self.W, self.H)
             self.queue_draw()
+            if alive:
+                # Kayarken de tıklanabilir/görünür kalsın (kareye bir kez).
+                self._update_input_shape()
             if not alive:
                 self.mover = None
                 self._mover_source = 0
@@ -1428,7 +1554,7 @@ class KalemWindow(FeaturesMixin, Gtk.Window):
             self.queue_draw()
 
     def _show_submenu(self, name):
-        self.submenu_left = self.toolbar.choose_side(self.W)
+        self.submenu_left = self.toolbar.choose_side(self.W, name)
         self.shown_submenu = name
         self._update_input_shape()
         self.queue_draw()
@@ -1725,7 +1851,9 @@ class KalemWindow(FeaturesMixin, Gtk.Window):
     def undo(self):
         self.cancel_triangle()
         self.clear_selection()
-        self.place_library_item()
+        if self.discard_library_edit():
+            self.queue_draw()
+            return
         if self.history.undo():
             self.scene_changed()
         elif self._can_restore_cleared():

@@ -10,6 +10,7 @@ import logging
 import math
 import os
 import random
+import threading
 import time
 
 import cairo
@@ -27,6 +28,13 @@ from .config import data_home, hex_to_rgb, rgb_to_hex  # noqa: E402
 from .i18n import _  # noqa: E402
 from .ink import Stroke, densify, render_stroke  # noqa: E402
 from .scene import FillItem, Scene, TextItem, point_in_polygon, polygon_area  # noqa: E402
+
+def _looks_blank(pixbuf):
+    """Yakalanan görüntü tamamen siyah mı? (örneklemeyle, hızlı)"""
+    data = pixbuf.get_pixels()
+    step = max(1, len(data) // 4096)
+    return not any(data[i] for i in range(0, len(data), step))
+
 
 VANISH_HOLD = 2.0     # kaybolan mürekkep bu süre tam görünür
 VANISH_FADE = 1.5     # sonra bu sürede söner
@@ -59,6 +67,8 @@ class FeaturesMixin:
         self.screen_snapshot = None
         self._picked_lots = set()
         self._dirty = False
+        self._autosave_busy = False
+        self._autosave_warned = False
         self._autosave_source = GLib.timeout_add_seconds(60, self._autosave_tick)
 
     # ------------------------------------------------------- etkin araçlar
@@ -639,7 +649,9 @@ class FeaturesMixin:
             pb = Gdk.pixbuf_get_from_window(root, self.area.x, self.area.y, self.W, self.H)
         except Exception:
             pb = None
-        if pb is None:
+        if pb is None or _looks_blank(pb):
+            # XWayland'de kök pencere diğer uygulamaların piksellerini
+            # içermez; simsiyah görüntüyü sayfa yapmak yerine başarısız say.
             return None
         surf = cairo.ImageSurface(cairo.FORMAT_RGB24, self.W, self.H)
         cr = cairo.Context(surf)
@@ -675,11 +687,20 @@ class FeaturesMixin:
         def done(surf):
             if surf is None:
                 Gdk.Display.get_default().beep()
+                self._notify(_("Ekran görüntüsü alınamadı. Wayland oturumunda ekran "
+                               "yakalama desteklenmiyor olabilir."), error=True)
                 return
             d = os.path.join(data_home(), "Ekran Görüntüleri")
-            os.makedirs(d, exist_ok=True)
-            path = os.path.join(d, time.strftime("Ekran %Y-%m-%d %H.%M.%S.png"))
-            surf.write_to_png(path)
+            try:
+                os.makedirs(d, exist_ok=True)
+                base = time.strftime("Ekran %Y-%m-%d %H.%M.%S")
+                path, n = os.path.join(d, base + ".png"), 2
+                while os.path.exists(path):      # aynı saniyede ikinci görüntü
+                    path, n = os.path.join(d, "%s (%d).png" % (base, n)), n + 1
+                surf.write_to_png(path)
+            except (OSError, cairo.Error) as e:
+                self._notify(_("Kaydedilemedi: %s") % e, error=True)
+                return
             self._image_cache.pop(path, None)
             sc = self.history.scene
             self.history.commit(sc.replace(backgrounds=sc.backgrounds + (path,)))
@@ -690,13 +711,13 @@ class FeaturesMixin:
         self._hidden_capture(done)
 
     # ========================================================== temizleme
-    def _confirm(self, title, text):
+    def _confirm(self, title, text, ok_label=None):
         dlg = Gtk.MessageDialog(transient_for=self, modal=True,
                                 message_type=Gtk.MessageType.QUESTION,
                                 buttons=Gtk.ButtonsType.NONE, text=title)
         dlg.format_secondary_text(text)
         dlg.add_button(_("Vazgeç"), Gtk.ResponseType.CANCEL)
-        btn = dlg.add_button(_("Sil"), Gtk.ResponseType.OK)
+        btn = dlg.add_button(ok_label or _("Sil"), Gtk.ResponseType.OK)
         btn.get_style_context().add_class("destructive-action")
         dlg.set_keep_above(True)
         resp = dlg.run()
@@ -880,12 +901,24 @@ class FeaturesMixin:
             self.open_lesson(path)
 
     def open_lesson(self, path):
+        if (self._dirty and not self.settings["Autosave"] and not self.book.is_empty()
+                and not self._confirm(_("Ders aç"),
+                                      _("Tahtadaki kaydedilmemiş çizimler kapanacak. Devam edilsin mi?"),
+                                      _("Aç"))):
+            return
         try:
             book, _size = lesson.load_lesson(path)
         except Exception as e:
             self._notify(_("Açılamadı: %s") % e, error=True)
             return
         self.place_library_item()
+        if not self.book.is_empty():
+            # Mevcut tahta kaybolmasın: diske kaydedilir ve Geri Al ile
+            # (temizlemede olduğu gibi) geri getirilebilir.
+            if self.settings["Autosave"]:
+                self.autosave_now()
+            self.cleared_book = self.book
+            self.uncleared_book = None
         self.book = book
         if self.minimized:
             self.toggle_minimized()
@@ -908,7 +941,11 @@ class FeaturesMixin:
                               self._load_picture)
             self.share_server = share.FileShare(path)
             url = self.share_server.start()
+            if not url:
+                raise OSError(_("Paylaşım başlatılamadı."))
         except Exception as e:
+            if self.share_server is not None:
+                self.share_server.stop()
             self.share_server = None
             self._notify(_("Kaydedilemedi: %s") % e, error=True)
             return
@@ -1021,32 +1058,78 @@ class FeaturesMixin:
             winner = random.choice(pool)
             self._picked_lots.add(winner)
             steps = [0]
+            if spinner[0]:
+                GLib.source_remove(spinner[0])   # art arda basışlar üst üste binmesin
 
             def spin():
                 steps[0] += 1
                 if steps[0] >= 14:
+                    spinner[0] = 0
                     show(winner, True)
                     return False
                 show(random.choice(pool))
                 return True
-            GLib.timeout_add(70, spin)
+            spinner[0] = GLib.timeout_add(70, spin)
 
+        spinner = [0]
+
+        def closed(*_a):
+            if spinner[0]:
+                GLib.source_remove(spinner[0])
+                spinner[0] = 0
         btn.connect("clicked", draw)
+        dlg.connect("destroy", closed)
         dlg.connect("response", lambda d, r: d.destroy())
         dlg.show_all()
 
     # ======================================================= otomatik kayıt
     def _autosave_tick(self):
         if self.settings["Autosave"] and self._dirty:
-            self.autosave_now()
+            self.autosave_now(background=True)
         return True
 
-    def autosave_now(self):
-        try:
-            if lesson.autosave(self.book, self.W, self.H):
-                self._dirty = False
-        except Exception:
-            pass
+    def autosave_now(self, background=False):
+        """Dersi otomatik kayıt klasörüne yazar.
+
+        `background=True` (60 sn'lik zamanlayıcı) yazmayı ayrı iş parçacığında
+        yapar; çizim takılmaz. Temizleme/çıkışta eşzamanlı yazılır.
+        Sahneler değiştirilemez olduğundan anlık görüntü güvenle paylaşılır.
+        """
+        if background and self._autosave_busy:
+            return
+        book = self.book
+        snap = lesson.snapshot(book)
+        name = book.autosave_name
+        width, height = self.W, self.H
+        self._dirty = False        # bundan sonraki değişiklikler tekrar işaretler
+
+        def work():
+            try:
+                return lesson.autosave(snap, width, height, name=name), None
+            except Exception as e:     # disk dolu, salt okunur vb.
+                logging.getLogger("fatih-kalem").exception("Otomatik kayıt başarısız")
+                return None, e
+
+        def done(result, error):
+            self._autosave_busy = False
+            if result:
+                book.autosave_name = result[1]
+            if error is not None:
+                if book is self.book:
+                    self._dirty = True
+                if not self._autosave_warned:
+                    self._autosave_warned = True
+                    self._notify(_("Otomatik kayıt yapılamadı: %s") % error, error=True)
+            else:
+                self._autosave_warned = False
+            return False
+
+        if not background:
+            done(*work())
+            return
+        self._autosave_busy = True
+        threading.Thread(target=lambda: GLib.idle_add(done, *work()),
+                         name="otomatik-kayit", daemon=True).start()
 
     # ============================================================ güncelleme
     def new_version_available(self, tag, url):
@@ -1060,7 +1143,11 @@ class FeaturesMixin:
 
         def resp(d, r):
             if r == Gtk.ResponseType.ACCEPT:
-                Gtk.show_uri_on_window(None, url, Gdk.CURRENT_TIME)
+                try:
+                    Gtk.show_uri_on_window(None, url, Gdk.CURRENT_TIME)
+                except GLib.Error as e:      # tarayıcı yok / ilişkilendirme yok
+                    self._notify(_("Bağlantı açılamadı: %s") % url, error=True)
+                    logging.getLogger("fatih-kalem").warning("show_uri: %s", e)
             else:
                 self.settings["DismissedVersion"] = tag
                 self.settings.save()

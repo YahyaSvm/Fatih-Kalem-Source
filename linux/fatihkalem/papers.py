@@ -6,7 +6,9 @@ resim seçtirir. Pardus sürümü bu sayfaları ilk açılışta ekran
 koyabilir.
 """
 
+import json
 import os
+import threading
 
 import cairo
 
@@ -242,8 +244,21 @@ PAGES = [
 ]
 
 
+_lock = threading.Lock()
+
+
 def ensure_papers(width, height):
-    """Eksik sayfaları üretir, klasör yolunu döndürür."""
+    """Eksik sayfaları üretir, klasör yolunu döndürür.
+
+    Çözünürlük değişince yalnızca programın kendi ürettiği (kullanıcının
+    değiştirmediği) sayfalar yeniden çizilir; kullanıcının aynı ada koyduğu
+    görseller korunur. İş parçacığı güvenlidir (açılışta arka planda çalışır).
+    """
+    with _lock:
+        return _ensure_papers(width, height)
+
+
+def _ensure_papers(width, height):
     d = papers_dir()
     os.makedirs(d, exist_ok=True)
     os.makedirs(os.path.join(data_home(), LIBRARY_DIRNAME), exist_ok=True)
@@ -251,19 +266,39 @@ def ensure_papers(width, height):
     size = "%dx%d" % (width, height)
     try:
         with open(stamp, encoding="utf-8") as f:
-            same = f.read().strip() == size
+            raw = f.read().strip()
+        try:
+            info = json.loads(raw)
+            if not isinstance(info, dict):
+                raise ValueError
+        except ValueError:
+            info = {"size": raw, "files": {}}     # eski biçim: yalnızca boyut
     except OSError:
-        same = False
+        info = {"size": None, "files": {}}
+    generated = info.get("files") if isinstance(info.get("files"), dict) else {}
+    same = info.get("size") == size
+    ok = True
     for name, fn in PAGES:
         path = os.path.join(d, name)
-        if not same or not os.path.exists(path):
+        exists = os.path.exists(path)
+        if exists and same:
+            continue
+        if exists and generated:
             try:
-                _page(path, width, height, fn)
-            except (OSError, cairo.Error):
-                pass
-    try:
-        with open(stamp, "w", encoding="utf-8") as f:
-            f.write(size)
-    except OSError:
-        pass
+                mine = generated.get(name) == os.stat(path).st_mtime_ns
+            except OSError:
+                mine = False
+            if not mine:
+                continue          # kullanıcı değiştirmiş: dokunma
+        try:
+            _page(path, width, height, fn)
+            generated[name] = os.stat(path).st_mtime_ns
+        except (OSError, cairo.Error):
+            ok = False
+    if ok:
+        try:
+            with open(stamp, "w", encoding="utf-8") as f:
+                json.dump({"size": size, "files": generated}, f)
+        except OSError:
+            pass
     return d
