@@ -303,7 +303,7 @@ def test_system_defaults_and_user_override(tmp_path):
     user = tmp_path / "kullanici.json"
     user.write_text(json.dumps({"InkSize": 2}))
     s = Settings(str(user), str(sysf))
-    assert s["InkSize"] == 2 and s["MenuScale"] == 1.5 and s["Language"] == "en"
+    assert s["InkSize"] == 2 and s["MenuSize"] == 1.5 and s["Language"] == "en"
 
 
 def test_settings_export_import(tmp_path):
@@ -339,3 +339,19 @@ def test_i18n():
     assert i18n._("Bilinmeyen metin") == "Bilinmeyen metin"
     i18n.set_language("tr")
     assert i18n._("Cetvel") == "Cetvel"
+
+
+def test_menu_size_auto_and_migration(tmp_path):
+    from fatihkalem.config import auto_menu_size
+    assert auto_menu_size(1080) == 1.0
+    assert auto_menu_size(1440) == 1.5
+    assert auto_menu_size(2160) == 2.0
+    assert auto_menu_size(1080, 1650) == 1.5      # 75 inç tahta
+    assert auto_menu_size(1080, 9999) == 1.0      # bozuk EDID yok sayılır
+    old = tmp_path / "eski.json"
+    old.write_text(json.dumps({"MenuScale": 1.0}))
+    assert Settings(str(old), None)["MenuSize"] == 0.0     # otomatiğe geçer
+    old.write_text(json.dumps({"MenuScale": 2.0}))
+    assert Settings(str(old), None)["MenuSize"] == 2.0     # elle seçilen korunur
+    old.write_text(json.dumps({"MenuSize": 9}))
+    assert Settings(str(old), None)["MenuSize"] == 3.0

@@ -142,6 +142,22 @@ internal sealed class MySettings : ApplicationSettingsBase
 		}
 	}
 
+	// 2.4: ana menü boyutu. 0 = otomatik (ekrana göre), aksi halde 1.0 ... 3.0
+	[UserScopedSetting]
+	[DebuggerNonUserCode]
+	[DefaultSettingValue("0")]
+	public double MenuSize
+	{
+		get
+		{
+			return Conversions.ToDouble(this["MenuSize"]);
+		}
+		set
+		{
+			this["MenuSize"] = value;
+		}
+	}
+
 	[UserScopedSetting]
 	[DebuggerNonUserCode]
 	[DefaultSettingValue("True")]

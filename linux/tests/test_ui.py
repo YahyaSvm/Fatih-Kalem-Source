@@ -171,7 +171,7 @@ def test_new_drawing_after_minimize_then_undo_twice(win):
 
 
 def test_menu_scale_hit_testing(win):
-    win.settings["MenuScale"] = 1.5
+    win.settings["MenuSize"] = 1.5
     win.settings_changed()
     name, x, y, w, h = [i for i in win.toolbar.items() if i[0] == "eraser"][0]
     assert w == pytest.approx(63)

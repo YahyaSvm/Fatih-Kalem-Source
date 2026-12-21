@@ -70,6 +70,13 @@ public final class Settings {
             else if (def instanceof List) v = new ArrayList<Object>((List<?>) v);
             target.put(key, v);
         }
+        // 2.3 ve öncesi: "MenuScale" (varsayılanı 1.0 ve her kayıtta yazılırdı).
+        // Yalnızca elle değiştirilmiş değer taşınır; 1.0 olanlar otomatiğe geçer.
+        Object old = data.get("MenuScale");
+        if (!data.containsKey("MenuSize") && old instanceof Number
+                && ((Number) old).doubleValue() != 1.0) {
+            target.put("MenuSize", ((Number) old).doubleValue());
+        }
     }
 
     static String readText(File f) throws IOException {
@@ -148,8 +155,8 @@ public final class Settings {
         if (!("auto".equals(side) || "left".equals(side) || "right".equals(side))) {
             v.put("SubmenuSide", "auto");
         }
-        double scale = (Double) v.get("MenuScale");
-        v.put("MenuScale", Math.min(2.0, Math.max(1.0, scale)));
+        double size = (Double) v.get("MenuSize");
+        if (size != 0.0) v.put("MenuSize", Math.min(Config.MENU_SIZE_MAX, Math.max(1.0, size)));
         v.put("RecentColors", strings(v.get("RecentColors"), Config.MAX_RECENT_COLORS, true));
         v.put("CustomPalette", strings(v.get("CustomPalette"), Config.MAX_CUSTOM_PALETTE, true));
     }

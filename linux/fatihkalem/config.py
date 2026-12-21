@@ -28,7 +28,7 @@ DEFAULTS = {
     "LastBrowsedPath": "",
     # --- 2.1 ile gelenler
     "Language": "auto",            # auto | tr | en
-    "MenuScale": 1.0,              # 1.0, 1.25, 1.5, 2.0
+    "MenuSize": 0.0,               # 0 otomatik; 1.0 ... 3.0 (2.4; eski adı MenuScale)
     "SubmenuSide": "auto",         # auto | left | right
     "ColorBlindPalette": False,
     "SmoothInk": False,
@@ -62,10 +62,36 @@ def _same_type(value, default):
     return isinstance(value, type(default))
 
 
+MENU_SIZES = (1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0)
+MENU_SIZE_MAX = 3.0
+
+
+def auto_menu_size(height, width_mm=0):
+    """Otomatik menü boyutu: yüksek çözünürlüklü ya da büyük (akıllı tahta)
+    ekranlarda menü büyür. height mantıksal piksel, width_mm fiziksel genişlik
+    (bilinmiyorsa 0)."""
+    size = 1.0
+    if height >= 2000:
+        size = 2.0
+    elif height >= 1400:
+        size = 1.5
+    # 45 inç ve üzeri ekranlar tahtadır; öğretmen ayakta, yakından dokunur.
+    # Bazı sürücüler saçma değer bildirir; 4 m üstü yok sayılır.
+    if 1000 <= width_mm <= 4000:
+        size = max(size, 1.5)
+    return size
+
+
 def _merge(target, data):
     for key, default in DEFAULTS.items():
         if key in data and _same_type(data[key], default):
             target[key] = float(data[key]) if isinstance(default, float) else data[key]
+    # 2.3 ve öncesi: "MenuScale" (varsayılanı 1.0 ve her kayıtta yazılırdı).
+    # Yalnızca elle değiştirilmiş değer taşınır; 1.0 olanlar otomatiğe geçer.
+    old = data.get("MenuScale")
+    if ("MenuSize" not in data and isinstance(old, (int, float))
+            and not isinstance(old, bool) and old != 1.0):
+        target["MenuSize"] = float(old)
 
 
 def config_dir():
@@ -111,7 +137,8 @@ class Settings:
             v["Language"] = "auto"
         if v["SubmenuSide"] not in ("auto", "left", "right"):
             v["SubmenuSide"] = "auto"
-        v["MenuScale"] = min(2.0, max(1.0, v["MenuScale"]))
+        if v["MenuSize"] != 0.0:
+            v["MenuSize"] = min(MENU_SIZE_MAX, max(1.0, v["MenuSize"]))
         for key, limit in (("RecentColors", MAX_RECENT_COLORS),
                            ("CustomPalette", MAX_CUSTOM_PALETTE)):
             v[key] = [c for c in v[key] if isinstance(c, str) and c.startswith("#")][:limit]

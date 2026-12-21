@@ -1,5 +1,20 @@
 # Değişiklik Günlüğü
 
+## 2.4.0 — 2026-12-22
+
+### Yeni: akıllı tahtalarda büyük menü
+- Menü boyutu artık **Otomatik**: 4K ya da yüksek çözünürlüklü ekranlarda ve 45 inç ve
+  üzeri tahtalarda ana menü ve alt menüler kendiliğinden büyük açılır.
+- Elle seçim için daha fazla adım: %100, %125, %150, %175, %200, %250, %300.
+  Seçilen boyut anında uygulanır; menü ekrandan taşmaz.
+- **Windows** sürümüne de menü boyutu geldi: Ayarlar → Hızlı Erişim → Menü boyutu.
+- Pardus: Ayarlar → Görünüm → Menü boyutu. Android: Ayarlar → Görünüm → Menü boyutu.
+- Önceki sürümlerde menü boyutunu elle değiştirenlerin seçimi korunur; değiştirmeyenler
+  otomatiğe geçer. Okul yöneticileri `/etc/fatih-kalem/ayarlar.json` içinde
+  `"MenuSize"` ile tüm kullanıcılar için boyut belirleyebilir.
+
+Öneri için teşekkürler: [#1](https://github.com/YahyaSvm/Fatih-Kalem-Source/issues/1).
+
 ## 2.3.0 — 2026-12-16
 
 ### Yeni: Android sürümü

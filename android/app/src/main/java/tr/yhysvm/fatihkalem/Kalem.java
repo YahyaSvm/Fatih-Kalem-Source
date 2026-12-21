@@ -99,7 +99,7 @@ public final class Kalem {
     public boolean submenuLeft = false;       // isLeftSubMenu
     public List<String> favourites;
     public boolean gestureEnabled;
-    public float menuScale;                   // MenuScale x yoğunluk
+    public float menuScale;                   // MenuSize (0 ise otomatik) x yoğunluk
     public String submenuSide;
     public int W = 1, H = 1;
     /** Tuval penceresinin ekrandaki sol üst köşesi. */
@@ -224,7 +224,7 @@ public final class Kalem {
         eraser = new Eraser(es[0], es[1]);
         favourites = new ArrayList<String>(settings.getList("Favourites"));
         gestureEnabled = settings.getBool("isGestureEnabled");
-        menuScale = (float) settings.getDouble("MenuScale") * density;
+        menuScale = menuSize() * density;
         submenuSide = settings.getString("SubmenuSide");
         Styles.setColorblind(settings.getBool("ColorBlindPalette"));
         sideHiddenUntil.put("left", 0L);
@@ -2053,10 +2053,26 @@ public final class Kalem {
         queueDraw();
     }
 
+    /** Ekrana göre önerilen menü boyutu (Ayarlar > Görünüm > Otomatik). */
+    public static float autoMenuSize(Context c) {
+        android.util.DisplayMetrics dm = c.getResources().getDisplayMetrics();
+        float density = Math.max(1f, dm.density);
+        int lo = Math.min(dm.widthPixels, dm.heightPixels);
+        int hi = Math.max(dm.widthPixels, dm.heightPixels);
+        double widthMm = dm.xdpi > 0 ? hi / dm.xdpi * 25.4 : 0;
+        return (float) Config.autoMenuSize(lo / density, widthMm);
+    }
+
+    /** MenuSize; 0 ise otomatik. */
+    public float menuSize() {
+        double size = settings.getDouble("MenuSize");
+        return size > 0 ? (float) size : autoMenuSize(context);
+    }
+
     public void settingsChanged() {
         gestureEnabled = settings.getBool("isGestureEnabled");
         float[] b = toolbar.borderPos();
-        menuScale = (float) settings.getDouble("MenuScale") * density;
+        menuScale = menuSize() * density;
         toolbar.setBorderPos(b[0], b[1]);
         submenuSide = settings.getString("SubmenuSide");
         Styles.setColorblind(settings.getBool("ColorBlindPalette"));

@@ -56,11 +56,11 @@ public class SettingsTest {
     @Test
     public void typesAndRanges() throws IOException {
         File path = new File(tmp.getRoot(), "ayarlar.json");
-        writeText(path, "{\"MenuScale\": 3, \"LastUpdateCheck\": 12, \"Left\": 1.5, \"AutoStart\": 1,"
+        writeText(path, "{\"MenuScale\": 5, \"LastUpdateCheck\": 12, \"Left\": 1.5, \"AutoStart\": 1,"
                 + " \"Language\": \"de\", \"SubmenuSide\": \"left\", \"ColorNo\": 0,"
                 + " \"RecentColors\": [\"#FF0000\", 5, \"kırmızı\", \"#00FF00\"], \"Bilinmeyen\": 1}");
         Settings s = new Settings(path, null);
-        assertEquals(2.0, s.getDouble("MenuScale"), 0);
+        assertEquals(3.0, s.getDouble("MenuSize"), 0);    // eski ad taşınır, sınırlanır
         assertEquals(12.0, (Double) s.get("LastUpdateCheck"), 0);
         assertEquals(0, s.getInt("Left"));                // ondalık int alana girmez
         assertFalse(s.getBool("AutoStart"));              // 1 bool değildir
@@ -87,7 +87,7 @@ public class SettingsTest {
         writeText(user, "{\"InkSize\": 2}");
         Settings s = new Settings(user, sys);
         assertEquals(2, s.getInt("InkSize"));
-        assertEquals(1.5, s.getDouble("MenuScale"), 0);
+        assertEquals(1.5, s.getDouble("MenuSize"), 0);
         assertEquals("en", s.getString("Language"));
     }
 
@@ -121,6 +121,20 @@ public class SettingsTest {
     }
 
     @Test
+    public void menuSizeAutoAndMigration() throws IOException {
+        assertEquals(1.0, Config.autoMenuSize(1080, 0), 0);
+        assertEquals(1.5, Config.autoMenuSize(1440, 0), 0);
+        assertEquals(2.0, Config.autoMenuSize(2160, 0), 0);
+        assertEquals(1.5, Config.autoMenuSize(1080, 1650), 0);   // 75 inç tahta
+        assertEquals(1.0, Config.autoMenuSize(1080, 9999), 0);   // bozuk değer
+        File path = new File(tmp.getRoot(), "eski.json");
+        writeText(path, "{\"MenuScale\": 1.0}");
+        assertEquals(0.0, new Settings(path, null).getDouble("MenuSize"), 0);
+        writeText(path, "{\"MenuScale\": 2.0}");
+        assertEquals(2.0, new Settings(path, null).getDouble("MenuSize"), 0);
+    }
+
+    @Test
     public void savedFileIsPythonCompatibleJson() throws IOException {
         File path = new File(tmp.getRoot(), "ayarlar.json");
         Settings s = new Settings(path, null);
@@ -129,7 +143,7 @@ public class SettingsTest {
         @SuppressWarnings("unchecked")
         Map<String, Object> m = (Map<String, Object>) MiniJson.parse(Settings.readText(path));
         assertEquals("Ali \"Veli\"\nAyşe", m.get("StudentList"));
-        assertEquals(1.0, m.get("MenuScale"));
+        assertEquals(0.0, m.get("MenuSize"));
         assertEquals(1L, m.get("PenStyle"));
         assertEquals(Config.DEFAULTS.size(), m.size());
         // geçici dosya kalmamalı

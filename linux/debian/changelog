@@ -1,3 +1,11 @@
+fatih-kalem (2.4.0) stable; urgency=medium
+
+  * Menü boyutu otomatik: 4K ve büyük tahtalarda menü kendiliğinden büyür.
+  * Menü boyutuna %175, %250 ve %300 adımları eklendi.
+  * Okul yöneticileri için "MenuSize" sistem ayarı.
+
+ -- Yahya Eren Sevim (YhySvm) <157166081+YahyaSvm@users.noreply.github.com>  Tue, 22 Dec 2026 12:00:00 +0300
+
 fatih-kalem (2.3.0) stable; urgency=medium
 
   * Android sürümü yayımlandı (Pardus ile ortak ders dosyası).

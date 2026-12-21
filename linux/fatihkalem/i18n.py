@@ -163,6 +163,7 @@ EN = {
     "Dil": "Language",
     "Otomatik": "Automatic",
     "Menü boyutu": "Menu size",
+    "Otomatik (şu an %%%d)": "Automatic (now %%%d)",
     "Alt menüler": "Submenus",
     "Otomatik (yer varsa sağda)": "Automatic (right if there is room)",
     "Her zaman solda (sol el)": "Always on the left (left-handed)",

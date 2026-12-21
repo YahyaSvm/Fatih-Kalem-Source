@@ -2,7 +2,7 @@
 
 <img src="linux/data/icons/256.png" width="110" alt="Fatih Kalem logosu">
 
-# Fatih Kalem 2.3
+# Fatih Kalem 2.4
 
 ### Etkileşimli tahtalar için ekran kalemi
 
@@ -49,6 +49,11 @@ Ekranda ne açıksa (e-kitap, sunum, video, tarayıcı) üzerine yazın, çizin,
 ---
 
 ## Son sürümlerde neler var?
+
+**2.4: akıllı tahtalarda büyük menü.** Menü boyutu artık otomatik: 4K ve büyük
+(45 inç ve üzeri) tahtalarda menü kendiliğinden büyük açılır. İsteyen %100 ile %300
+arasında elle seçebilir: Pardus ve Android'de **Ayarlar → Görünüm → Menü boyutu**,
+Windows'ta **Ayarlar → Hızlı Erişim → Menü boyutu**.
 
 **2.3: Android sürümü.** Fatih Kalem artık Android tahtalarda ve tabletlerde de çalışıyor:
 tek paket, Android 4.0'dan en yeni sürüme kadar, Araçlar menüsü dahil. Menü ve ders
@@ -171,19 +176,19 @@ En güncel dosyalar **[Releases](https://github.com/YahyaSvm/Fatih-Kalem-Source/
 
 ### Pardus / ETAP
 
-**Grafik arayüzle:** `fatih-kalem_2.3.0_all.deb` dosyasına çift tıklayıp **Yükle**'ye basın.
+**Grafik arayüzle:** `fatih-kalem_2.4.0_all.deb` dosyasına çift tıklayıp **Yükle**'ye basın.
 
 **Uçbirimle:**
 
 ```bash
-sudo apt install ./fatih-kalem_2.3.0_all.deb
+sudo apt install ./fatih-kalem_2.4.0_all.deb
 ```
 
 **İnternete bağlı tahtada tek komutla:**
 
 ```bash
-wget https://github.com/YahyaSvm/Fatih-Kalem-Source/releases/download/v2.3.0/fatih-kalem_2.3.0_all.deb \
-  && sudo apt install ./fatih-kalem_2.3.0_all.deb
+wget https://github.com/YahyaSvm/Fatih-Kalem-Source/releases/download/v2.4.0/fatih-kalem_2.4.0_all.deb \
+  && sudo apt install ./fatih-kalem_2.4.0_all.deb
 ```
 
 Program kurulumdan sonra **Uygulamalar → Eğitim → Fatih Kalem** altında yer alır.
@@ -221,11 +226,11 @@ kapatılabilir.
 
 ### Windows
 
-**Kurulum sihirbazıyla (önerilen):** `FatihKalem-2.3.0-kurulum.exe` dosyasını çalıştırın.
+**Kurulum sihirbazıyla (önerilen):** `FatihKalem-2.4.0-kurulum.exe` dosyasını çalıştırın.
 Yönetici yetkisi gerekmez; masaüstü kısayolu ve açılışta başlatma isteğe bağlıdır.
 Yönetici olarak "tüm kullanıcılar" için kurarsanız açılışta başlatma her hesapta çalışır.
 
-**Taşınabilir:** `FatihKalem-2.3.0-windows.zip` dosyasını bir klasöre açıp
+**Taşınabilir:** `FatihKalem-2.4.0-windows.zip` dosyasını bir klasöre açıp
 `Fatih Kalem.exe` dosyasını çalıştırın.
 
 .NET Framework 4.8 gerekir (Windows 10 ve 11'de hazır gelir). Yeni sürüm çıktığında
@@ -371,7 +376,7 @@ GitHub Actions bunu denetler. `v*` biçiminde bir etiket gönderildiğinde Windo
 derlenir, Linux testleri çalışır, `.deb` paketi üretilir ve sürüm sayfası oluşturulur:
 
 ```bash
-git tag v2.3.0 && git push origin v2.3.0
+git tag v2.4.0 && git push origin v2.4.0
 ```
 
 ## Proje yapısı
@@ -429,6 +434,10 @@ Fatih-Kalem-Source/
 ### ✅ 2.3
 - [x] Android sürümü: tek paket, Android 4.0 ve üzeri, Araçlar menüsü dahil
 - [x] Pardus ve Android arasında ortak ders dosyası
+
+### ✅ 2.4
+- [x] Akıllı tahtalarda otomatik büyük menü
+- [x] Menü boyutu %100–%300; Windows sürümüne de geldi
 
 ### 🔜 Sırada
 - [ ] Pardus Yazılım Merkezi'nde yer alma ve Pardus deposuna girme (`apt install fatih-kalem`)

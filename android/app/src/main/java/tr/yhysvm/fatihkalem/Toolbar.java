@@ -20,7 +20,7 @@ import java.util.Set;
  *
  * Kalem, silgi ve şekiller menülerinin koordinatları ve görselleri ilk Fatih
  * Kalem'deki değerlerle birebir aynıdır. Tüm yerleşim "yerel" koordinatlarda
- * tanımlıdır; menü boyutu (MenuScale x ekran yoğunluğu) çizimi ve dokunma
+ * tanımlıdır; menü boyutu (MenuSize x ekran yoğunluğu) çizimi ve dokunma
  * bölgelerini birlikte ölçekler.
  */
 public final class Toolbar {

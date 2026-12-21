@@ -30,7 +30,7 @@ from gi.repository import Gdk, GLib, Gtk  # noqa: E402
 from . import i18n, lesson, papers, render, resources as res  # noqa: E402
 from . import styles as st  # noqa: E402
 from . import tools as tl  # noqa: E402
-from .config import MAX_FAVOURITES, hex_to_rgb, rgb_to_hex  # noqa: E402
+from .config import MAX_FAVOURITES, auto_menu_size, hex_to_rgb, rgb_to_hex  # noqa: E402
 from .features import FeaturesMixin, _union  # noqa: E402
 from .i18n import _  # noqa: E402
 from .ink import (Eraser, Stroke, densify, draw_segments,  # noqa: E402
@@ -103,7 +103,7 @@ class KalemWindow(FeaturesMixin, Gtk.Window):
         self.submenu_left = False                        # isLeftSubMenu
         self.favourites = list(settings["Favourites"])
         self.gesture_enabled = settings["isGestureEnabled"]
-        self.menu_scale = settings["MenuScale"]
+        self.menu_scale = 1.0                            # MenuSize (0 ise otomatik)
         self.submenu_side = settings["SubmenuSide"]
         st.set_colorblind(settings["ColorBlindPalette"])
         self.W, self.H = 1, 1
@@ -207,16 +207,35 @@ class KalemWindow(FeaturesMixin, Gtk.Window):
             area.width = max(r.x + r.width for r in rects) - area.x
             area.height = max(r.y + r.height for r in rects) - area.y
             return area
+        return self._monitor().get_workarea()
+
+    def _monitor(self):
+        display = Gdk.Display.get_default()
+        idx = self.monitor_index if self.monitor_index is not None else self.settings["Monitor"]
+        count = display.get_n_monitors()
         mon = display.get_monitor(idx) if 0 <= idx < count else None
         if mon is None:
             mon = display.get_primary_monitor() or display.get_monitor(0)
-        return mon.get_workarea()
+        return mon
+
+    def auto_menu_size(self):
+        """Ekrana göre önerilen menü boyutu (Ayarlar > Görünüm > Otomatik)."""
+        try:
+            mon = self._monitor()
+            return auto_menu_size(mon.get_geometry().height, mon.get_width_mm())
+        except Exception:
+            return 1.0
+
+    def _apply_menu_size(self):
+        size = self.settings["MenuSize"]
+        self.menu_scale = size if size else self.auto_menu_size()
 
     def _fit_to_monitor(self):
         """SetWindowSize: pencere çalışma alanını (panel hariç) kaplar."""
         area = self._monitor_area()
         self.area = area
         self.W, self.H = area.width, area.height
+        self._apply_menu_size()
         self.move(area.x, area.y)
         self.set_size_request(self.W, self.H)
         self.resize(self.W, self.H)
@@ -1911,7 +1930,7 @@ class KalemWindow(FeaturesMixin, Gtk.Window):
     def settings_changed(self):
         s = self.settings
         self.gesture_enabled = s["isGestureEnabled"]
-        self.menu_scale = s["MenuScale"]
+        self._apply_menu_size()
         self.submenu_side = s["SubmenuSide"]
         st.set_colorblind(s["ColorBlindPalette"])
         i18n.set_language(s["Language"])

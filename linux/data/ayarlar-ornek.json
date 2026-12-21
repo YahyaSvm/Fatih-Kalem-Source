@@ -1,11 +1,11 @@
 {
-  "_aciklama": "Okul / BT yöneticileri: bu dosyayı /etc/fatih-kalem/ayarlar.json olarak kopyalarsanız tüm öğretmen hesapları bu varsayılanlarla başlar. Öğretmenin kendi ayarları (~/.config/fatih-kalem/ayarlar.json) bunların üzerine yazılır.",
+  "_aciklama": "Okul / BT yöneticileri: bu dosyayı /etc/fatih-kalem/ayarlar.json olarak kopyalarsanız tüm öğretmen hesapları bu varsayılanlarla başlar. Öğretmenin kendi ayarları (~/.config/fatih-kalem/ayarlar.json) bunların üzerine yazılır. MenuSize: 0 otomatik (büyük tahtada menü büyür), 1.0–3.0 sabit boyut.",
   "PenStyle": 0,
   "ColorNo": 1,
   "InkSize": 3,
   "isCloseConfirmationEnabled": true,
   "isGestureEnabled": true,
-  "MenuScale": 1.25,
+  "MenuSize": 0,
   "Language": "tr",
   "Autosave": true,
   "CheckUpdates": true,

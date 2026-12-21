@@ -3212,6 +3212,8 @@ public class MainWindow : Window, IComponentConnector
 		swQuickAccess = new Stopwatch();
 		InitializeComponent();
 		CreateByLine();
+		CreateMenuSizeRow();
+		ApplyMenuScale();
 		SetAboutTexts();
 		// Güncelleme denetimi Window_Loaded'da, tek örnek denetiminden sonra
 		// başlatılır (/PreLoad ya da ikinci örnek ağ isteği yapmasın).
@@ -3425,6 +3427,174 @@ public class MainWindow : Window, IComponentConnector
 			txtByLine.Visibility = Visibility.Collapsed;
 		}
 	}
+
+	// ------------------------------------------------------------------
+	// Menü boyutu (2.4). Ana menü ve alt menüler (cnvMainMenu) sol üst köşeden
+	// ölçeklenir. Konum hesapları ekrandaki (ölçekli) boyutları kullanır:
+	// MenuLeftS / MenuTopS / MenuWidthS / MenuHeightS.
+	// MenuSize = 0 ise ekrana göre otomatik seçilir.
+	// ------------------------------------------------------------------
+	private double MenuScale = 1.0;
+
+	private double MenuLeftS => borderMainMenu.Margin.Left * MenuScale;
+
+	private double MenuTopS => borderMainMenu.Margin.Top * MenuScale;
+
+	private double MenuWidthS => borderMainMenu.Width * MenuScale;
+
+	private double MenuHeightS => borderMainMenu.Height * MenuScale;
+
+	internal static readonly double[] MenuSizes = { 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0 };
+
+	private ComboBox cmbMenuSize;
+
+	private bool isFillingMenuSize;
+
+	[System.Runtime.InteropServices.DllImport("user32.dll")]
+	private static extern IntPtr GetDC(IntPtr hWnd);
+
+	[System.Runtime.InteropServices.DllImport("user32.dll")]
+	private static extern int ReleaseDC(IntPtr hWnd, IntPtr hdc);
+
+	[System.Runtime.InteropServices.DllImport("gdi32.dll")]
+	private static extern int GetDeviceCaps(IntPtr hdc, int index);
+
+	// Pardus ve Android sürümleriyle aynı kural.
+	internal static double AutoMenuSize(double height, double widthMm)
+	{
+		double size = 1.0;
+		if (height >= 2000.0)
+		{
+			size = 2.0;
+		}
+		else if (height >= 1400.0)
+		{
+			size = 1.5;
+		}
+		// 45 inç ve üzeri ekranlar tahtadır; saçma (4 m üstü) değerler yok sayılır.
+		if (widthMm >= 1000.0 && widthMm <= 4000.0)
+		{
+			size = Math.Max(size, 1.5);
+		}
+		return size;
+	}
+
+	private static double ScreenAutoMenuSize()
+	{
+		double widthMm = 0.0;
+		try
+		{
+			IntPtr dc = GetDC(IntPtr.Zero);
+			if (dc != IntPtr.Zero)
+			{
+				widthMm = GetDeviceCaps(dc, 4); // HORZSIZE
+				ReleaseDC(IntPtr.Zero, dc);
+			}
+		}
+		catch (Exception)
+		{
+		}
+		return AutoMenuSize(SystemParameters.PrimaryScreenHeight, widthMm);
+	}
+
+	private static double SavedMenuSize()
+	{
+		double size = MySettingsProperty.Settings.MenuSize;
+		if (double.IsNaN(size) || size <= 0.0)
+		{
+			return 0.0;
+		}
+		return Math.Min(3.0, Math.Max(1.0, size));
+	}
+
+	private void ApplyMenuScale()
+	{
+		double size = SavedMenuSize();
+		MenuScale = size == 0.0 ? ScreenAutoMenuSize() : size;
+		cnvMainMenu.RenderTransformOrigin = new Point(0.0, 0.0);
+		cnvMainMenu.RenderTransform = MenuScale == 1.0 ? Transform.Identity : new ScaleTransform(MenuScale, MenuScale);
+	}
+
+	// Boyut değişince menü ekranda kalsın.
+	private void KeepMainMenuOnScreen()
+	{
+		if (base.Width <= 0.0 || base.Height <= 0.0 || double.IsNaN(base.Width) || double.IsNaN(base.Height))
+		{
+			return;
+		}
+		double left = cnvMainMenu.Margin.Left;
+		double top = cnvMainMenu.Margin.Top;
+		left = Math.Min(left, base.Width - MenuLeftS - MenuWidthS);
+		left = Math.Max(left, 0.0 - MenuLeftS);
+		top = Math.Min(top, base.Height - MenuTopS - MenuHeightS);
+		top = Math.Max(top, 0.0 - MenuTopS);
+		cnvMainMenu.Margin = new Thickness(left, top, 0.0, 0.0);
+	}
+
+	// Ayarlar > Hızlı Erişim sayfasının altına "Menü boyutu" satırı.
+	private void CreateMenuSizeRow()
+	{
+		StackPanel row = new StackPanel
+		{
+			Orientation = Orientation.Horizontal,
+			HorizontalAlignment = chkSideArrows.HorizontalAlignment,
+			VerticalAlignment = chkSideArrows.VerticalAlignment
+		};
+		// Ayar penceresinin alt kenarına sığsın (onay kutuları arası ~25 px).
+		double step = 28.0;
+		row.Margin = new Thickness(chkSideArrows.Margin.Left, chkSideArrows.Margin.Top + step, 0.0, 0.0);
+		row.Children.Add(new TextBlock
+		{
+			Text = "Menü boyutu:",
+			Foreground = chkSideArrows.Foreground,
+			FontSize = chkSideArrows.FontSize,
+			VerticalAlignment = VerticalAlignment.Center,
+			Margin = new Thickness(0.0, 0.0, 10.0, 0.0)
+		});
+		cmbMenuSize = new ComboBox
+		{
+			MinWidth = 170.0,
+			FontSize = chkSideArrows.FontSize,
+			VerticalAlignment = VerticalAlignment.Center
+		};
+		cmbMenuSize.SelectionChanged += cmbMenuSize_SelectionChanged;
+		row.Children.Add(cmbMenuSize);
+		Grid.SetRow(row, Grid.GetRow(chkSideArrows));
+		Grid.SetColumn(row, Grid.GetColumn(chkSideArrows));
+		GridSpeedAccess.Children.Add(row);
+	}
+
+	private void FillMenuSizeCombo()
+	{
+		if (cmbMenuSize == null)
+		{
+			return;
+		}
+		isFillingMenuSize = true;
+		cmbMenuSize.Items.Clear();
+		cmbMenuSize.Items.Add("Otomatik (şu an %" + Math.Round(ScreenAutoMenuSize() * 100.0) + ")");
+		foreach (double size in MenuSizes)
+		{
+			cmbMenuSize.Items.Add("%" + Math.Round(size * 100.0));
+		}
+		double saved = SavedMenuSize();
+		int index = Array.IndexOf(MenuSizes, saved);
+		cmbMenuSize.SelectedIndex = saved == 0.0 || index < 0 ? 0 : index + 1;
+		isFillingMenuSize = false;
+	}
+
+	private void cmbMenuSize_SelectionChanged(object sender, SelectionChangedEventArgs e)
+	{
+		if (isFillingMenuSize || cmbMenuSize.SelectedIndex < 0)
+		{
+			return;
+		}
+		MySettingsProperty.Settings.MenuSize = cmbMenuSize.SelectedIndex == 0 ? 0.0 : MenuSizes[cmbMenuSize.SelectedIndex - 1];
+		MySettingsProperty.Settings.Save();
+		ApplyMenuScale();
+		KeepMainMenuOnScreen();
+	}
+
 	private void Window_Loaded(object sender, RoutedEventArgs e)
 	{
 		int try0000_dispatch = -1;
@@ -3668,11 +3838,11 @@ public class MainWindow : Window, IComponentConnector
 						goto IL_01d1;
 						IL_013a:
 						num2 = 22;
-						num5 = (int)Math.Round(0.0 - borderMainMenu.Margin.Left + 8.0);
+						num5 = (int)Math.Round(0.0 - MenuLeftS + 8.0);
 						goto IL_016c;
 						IL_016c:
 						num2 = 23;
-						num6 = (int)Math.Round((base.Height - (double)(223 + iFav * 42)) * 1.0 / 3.0);
+						num6 = (int)Math.Round((base.Height - (double)(223 + iFav * 42) * MenuScale) * 1.0 / 3.0);
 						goto IL_01a2;
 						IL_01a2:
 						num2 = 24;
@@ -3695,18 +3865,18 @@ public class MainWindow : Window, IComponentConnector
 						goto IL_01eb;
 						IL_01eb:
 						num2 = 29;
-						if ((double)num5 > base.Width - borderMainMenu.Width)
+						if ((double)num5 > base.Width - MenuWidthS)
 						{
 							goto IL_0204;
 						}
 						goto IL_0220;
 						IL_0204:
 						num2 = 30;
-						num5 = (int)Math.Round(base.Width - borderMainMenu.Width);
+						num5 = (int)Math.Round(base.Width - MenuWidthS);
 						goto IL_0220;
 						IL_0220:
 						num2 = 31;
-						num5 = (int)Math.Round((double)num5 - borderMainMenu.Margin.Left);
+						num5 = (int)Math.Round((double)num5 - MenuLeftS);
 						goto IL_0241;
 						IL_0241:
 						num2 = 32;
@@ -3725,14 +3895,14 @@ public class MainWindow : Window, IComponentConnector
 						goto IL_025e;
 						IL_025e:
 						num2 = 35;
-						if ((double)num6 > base.Height - borderMainMenu.Height)
+						if ((double)num6 > base.Height - MenuHeightS)
 						{
 							goto IL_0278;
 						}
 						goto IL_0295;
 						IL_0278:
 						num2 = 36;
-						num6 = (int)Math.Round(base.Height - borderMainMenu.Height);
+						num6 = (int)Math.Round(base.Height - MenuHeightS);
 						goto IL_0295;
 						IL_0295:
 						num2 = 37;
@@ -4262,11 +4432,11 @@ public class MainWindow : Window, IComponentConnector
 					goto IL_0037;
 					IL_0037:
 					num2 = 6;
-					Drag.X = position.X + borderMainMenu.Margin.Left;
+					Drag.X = position.X * MenuScale + borderMainMenu.Margin.Left;
 					goto IL_0060;
 					IL_0060:
 					num2 = 7;
-					Drag.Y = position.Y + borderMainMenu.Margin.Top;
+					Drag.Y = position.Y * MenuScale + borderMainMenu.Margin.Top;
 					goto IL_0089;
 					IL_0089:
 					num2 = 8;
@@ -4919,14 +5089,14 @@ public class MainWindow : Window, IComponentConnector
 						goto IL_0135;
 						IL_0135:
 						num2 = 16;
-						if (cnvMainMenu.Margin.Left + (double)num10 + borderMainMenu.Margin.Left + borderMainMenu.Width > base.Width)
+						if (cnvMainMenu.Margin.Left + (double)num10 + MenuLeftS + MenuWidthS > base.Width)
 						{
 							goto IL_017c;
 						}
 						goto IL_0327;
 						IL_017c:
 						num2 = 17;
-						cnvMainMenu.Margin = new Thickness(base.Width - borderMainMenu.Margin.Left - borderMainMenu.Width, cnvMainMenu.Margin.Top, 0.0, 0.0);
+						cnvMainMenu.Margin = new Thickness(base.Width - MenuLeftS - MenuWidthS, cnvMainMenu.Margin.Top, 0.0, 0.0);
 						goto IL_01dc;
 						IL_01dc:
 						num2 = 18;
@@ -4969,14 +5139,14 @@ public class MainWindow : Window, IComponentConnector
 						goto IL_0288;
 						IL_0288:
 						num2 = 28;
-						if (cnvMainMenu.Margin.Left + (double)num10 + borderMainMenu.Margin.Left < 0.0)
+						if (cnvMainMenu.Margin.Left + (double)num10 + MenuLeftS < 0.0)
 						{
 							goto IL_02c3;
 						}
 						goto IL_0327;
 						IL_02c3:
 						num2 = 29;
-						cnvMainMenu.Margin = new Thickness(0.0 - borderMainMenu.Margin.Left, cnvMainMenu.Margin.Top, 0.0, 0.0);
+						cnvMainMenu.Margin = new Thickness(0.0 - MenuLeftS, cnvMainMenu.Margin.Top, 0.0, 0.0);
 						goto IL_0311;
 						IL_0311:
 						num2 = 30;
@@ -5022,14 +5192,14 @@ public class MainWindow : Window, IComponentConnector
 						goto IL_03c8;
 						IL_03c8:
 						num2 = 39;
-						if (cnvMainMenu.Margin.Top + (double)num13 + borderMainMenu.Margin.Top + borderMainMenu.Height > base.Height)
+						if (cnvMainMenu.Margin.Top + (double)num13 + MenuTopS + MenuHeightS > base.Height)
 						{
 							goto IL_040f;
 						}
 						goto IL_05cf;
 						IL_040f:
 						num2 = 40;
-						cnvMainMenu.Margin = new Thickness(cnvMainMenu.Margin.Left, base.Height - borderMainMenu.Margin.Top - borderMainMenu.Height, 0.0, 0.0);
+						cnvMainMenu.Margin = new Thickness(cnvMainMenu.Margin.Left, base.Height - MenuTopS - MenuHeightS, 0.0, 0.0);
 						goto IL_046f;
 						IL_046f:
 						num2 = 41;
@@ -5072,14 +5242,14 @@ public class MainWindow : Window, IComponentConnector
 						goto IL_051c;
 						IL_051c:
 						num2 = 51;
-						if (cnvMainMenu.Margin.Top + (double)num13 + borderMainMenu.Margin.Top < 0.0)
+						if (cnvMainMenu.Margin.Top + (double)num13 + MenuTopS < 0.0)
 						{
 							goto IL_0557;
 						}
 						goto IL_05cf;
 						IL_0557:
 						num2 = 52;
-						cnvMainMenu.Margin = new Thickness(cnvMainMenu.Margin.Left, cnvMainMenu.Margin.Top - borderMainMenu.Margin.Top, 0.0, 0.0);
+						cnvMainMenu.Margin = new Thickness(cnvMainMenu.Margin.Left, cnvMainMenu.Margin.Top - MenuTopS, 0.0, 0.0);
 						goto IL_05b9;
 						IL_05b9:
 						num2 = 53;
@@ -5200,7 +5370,7 @@ public class MainWindow : Window, IComponentConnector
 					}
 					IL_00f9:
 					num2 = 13;
-					vX = 4.9 * (0.0 - base.Width + 0.0 - (cnvMainMenu.Margin.Left + borderMainMenu.Margin.Left)) / 1920.0;
+					vX = 4.9 * (0.0 - base.Width + 0.0 - (cnvMainMenu.Margin.Left + MenuLeftS)) / 1920.0;
 					goto end_IL_0000_3;
 					IL_000a:
 					ProjectData.ClearProjectError();
@@ -5243,7 +5413,7 @@ public class MainWindow : Window, IComponentConnector
 					goto IL_00b3;
 					IL_00b3:
 					num2 = 12;
-					if (!(Math.Abs(0.0 - (cnvMainMenu.Margin.Left + borderMainMenu.Margin.Left)) < 100.0))
+					if (!(Math.Abs(0.0 - (cnvMainMenu.Margin.Left + MenuLeftS)) < 100.0))
 					{
 						break;
 					}
@@ -5252,7 +5422,7 @@ public class MainWindow : Window, IComponentConnector
 					break;
 				}
 				num2 = 15;
-				vX = 4.9 * (0.0 - (cnvMainMenu.Margin.Left + borderMainMenu.Margin.Left)) / 1920.0;
+				vX = 4.9 * (0.0 - (cnvMainMenu.Margin.Left + MenuLeftS)) / 1920.0;
 				break;
 				end_IL_0000:;
 			}
@@ -5344,7 +5514,7 @@ public class MainWindow : Window, IComponentConnector
 					}
 					IL_00fd:
 					num2 = 13;
-					vX = 4.9 * (base.Width + base.Width - (cnvMainMenu.Margin.Left + borderMainMenu.Margin.Left + borderMainMenu.Width)) / 1920.0;
+					vX = 4.9 * (base.Width + base.Width - (cnvMainMenu.Margin.Left + MenuLeftS + MenuWidthS)) / 1920.0;
 					goto end_IL_0000_3;
 					IL_000a:
 					ProjectData.ClearProjectError();
@@ -5387,7 +5557,7 @@ public class MainWindow : Window, IComponentConnector
 					goto IL_00b3;
 					IL_00b3:
 					num2 = 12;
-					if (!(base.Width - (cnvMainMenu.Margin.Left + borderMainMenu.Margin.Left + borderMainMenu.Width) < 100.0))
+					if (!(base.Width - (cnvMainMenu.Margin.Left + MenuLeftS + MenuWidthS) < 100.0))
 					{
 						break;
 					}
@@ -5396,7 +5566,7 @@ public class MainWindow : Window, IComponentConnector
 					break;
 				}
 				num2 = 15;
-				vX = 4.9 * (base.Width - (cnvMainMenu.Margin.Left + borderMainMenu.Margin.Left + borderMainMenu.Width)) / 1920.0;
+				vX = 4.9 * (base.Width - (cnvMainMenu.Margin.Left + MenuLeftS + MenuWidthS)) / 1920.0;
 				break;
 				end_IL_0000:;
 			}
@@ -5593,14 +5763,14 @@ public class MainWindow : Window, IComponentConnector
 						goto IL_011d;
 						IL_011d:
 						num2 = 15;
-						if ((double)num5 + (cnvMainMenu.Margin.Left + borderMainMenu.Margin.Left + borderMainMenu.Width) > base.Width)
+						if ((double)num5 + (cnvMainMenu.Margin.Left + MenuLeftS + MenuWidthS) > base.Width)
 						{
 							goto IL_0164;
 						}
 						goto IL_0325;
 						IL_0164:
 						num2 = 16;
-						cnvMainMenu.Margin = new Thickness(base.Width - borderMainMenu.Margin.Left - borderMainMenu.Width, cnvMainMenu.Margin.Top, 0.0, 0.0);
+						cnvMainMenu.Margin = new Thickness(base.Width - MenuLeftS - MenuWidthS, cnvMainMenu.Margin.Top, 0.0, 0.0);
 						goto IL_01c4;
 						IL_01c4:
 						num2 = 17;
@@ -5647,14 +5817,14 @@ public class MainWindow : Window, IComponentConnector
 						goto IL_0286;
 						IL_0286:
 						num2 = 28;
-						if ((double)num5 + (cnvMainMenu.Margin.Left + borderMainMenu.Margin.Left) < 0.0)
+						if ((double)num5 + (cnvMainMenu.Margin.Left + MenuLeftS) < 0.0)
 						{
 							goto IL_02c1;
 						}
 						goto IL_0325;
 						IL_02c1:
 						num2 = 29;
-						cnvMainMenu.Margin = new Thickness(0.0 - borderMainMenu.Margin.Left, cnvMainMenu.Margin.Top, 0.0, 0.0);
+						cnvMainMenu.Margin = new Thickness(0.0 - MenuLeftS, cnvMainMenu.Margin.Top, 0.0, 0.0);
 						goto IL_030f;
 						IL_030f:
 						num2 = 30;
@@ -7264,14 +7434,14 @@ public class MainWindow : Window, IComponentConnector
 						goto IL_004c;
 						IL_004c:
 						num2 = 7;
-						if (cnvMainMenu.Margin.Top + borderMainMenu.Height + 10.0 > base.Height)
+						if (cnvMainMenu.Margin.Top + MenuHeightS + 10.0 > base.Height)
 						{
 							goto IL_0080;
 						}
 						goto IL_00d4;
 						IL_0080:
 						num2 = 8;
-						cnvMainMenu.Margin = new Thickness(cnvMainMenu.Margin.Left, base.Height - borderMainMenu.Height - 10.0, 0.0, 0.0);
+						cnvMainMenu.Margin = new Thickness(cnvMainMenu.Margin.Left, base.Height - MenuHeightS - 10.0, 0.0, 0.0);
 						goto IL_00d4;
 						IL_00d4:
 						num2 = 9;
@@ -7655,7 +7825,7 @@ public class MainWindow : Window, IComponentConnector
 					goto IL_0097;
 					IL_0097:
 					num2 = 12;
-					if (cnvMainMenu.Margin.Left + 470.0 > base.Width)
+					if (cnvMainMenu.Margin.Left + 470.0 * MenuScale > base.Width)
 					{
 						goto IL_00bf;
 					}
@@ -7876,7 +8046,7 @@ public class MainWindow : Window, IComponentConnector
 					goto IL_00bc;
 					IL_00bc:
 					num2 = 14;
-					if (cnvMainMenu.Margin.Left + 470.0 > base.Width)
+					if (cnvMainMenu.Margin.Left + 470.0 * MenuScale > base.Width)
 					{
 						goto IL_00e7;
 					}
@@ -8137,7 +8307,7 @@ public class MainWindow : Window, IComponentConnector
 					goto IL_0086;
 					IL_0086:
 					num2 = 11;
-					if (cnvMainMenu.Margin.Left + 470.0 > base.Width)
+					if (cnvMainMenu.Margin.Left + 470.0 * MenuScale > base.Width)
 					{
 						goto IL_00ae;
 					}
@@ -8354,7 +8524,7 @@ public class MainWindow : Window, IComponentConnector
 					goto IL_0086;
 					IL_0086:
 					num2 = 11;
-					if (cnvMainMenu.Margin.Left + 470.0 > base.Width)
+					if (cnvMainMenu.Margin.Left + 470.0 * MenuScale > base.Width)
 					{
 						goto IL_00ae;
 					}
@@ -14309,7 +14479,7 @@ public class MainWindow : Window, IComponentConnector
 		AnimationFadeIn(RuntimeHelpers.GetObjectValue(sender), 800);
 		checked
 		{
-			int num = (int)Math.Round(rectScreen.Margin.Left + (cnvMainMenu.Margin.Left + borderMainMenu.Margin.Left) * (rectScreen.Width / base.Width) + 1.0);
+			int num = (int)Math.Round(rectScreen.Margin.Left + (cnvMainMenu.Margin.Left + MenuLeftS) * (rectScreen.Width / base.Width) + 1.0);
 			if ((double)num < rectScreen.Margin.Left)
 			{
 				num = (int)Math.Round(rectScreen.Margin.Left);
@@ -14318,7 +14488,7 @@ public class MainWindow : Window, IComponentConnector
 			{
 				num = (int)Math.Round(rectScreen.Margin.Left + rectScreen.Width - imgMiniMainMenu.Width);
 			}
-			int num2 = (int)Math.Round(rectScreen.Margin.Top + (cnvMainMenu.Margin.Top + borderMainMenu.Margin.Top) * (rectScreen.Height / base.Height) + 1.0);
+			int num2 = (int)Math.Round(rectScreen.Margin.Top + (cnvMainMenu.Margin.Top + MenuTopS) * (rectScreen.Height / base.Height) + 1.0);
 			if ((double)num2 < rectScreen.Margin.Top)
 			{
 				num2 = (int)Math.Round(rectScreen.Margin.Top);
@@ -14329,8 +14499,8 @@ public class MainWindow : Window, IComponentConnector
 			}
 			imgMiniMainMenu.Margin = new Thickness(num, num2, 0.0, 0.0);
 			MySettingsProperty.Settings.isStartupPositionDefault = false;
-			MySettingsProperty.Settings.Left = (int)Math.Round(cnvMainMenu.Margin.Left + borderMainMenu.Margin.Left);
-			MySettingsProperty.Settings.Top = (int)Math.Round(cnvMainMenu.Margin.Top + borderMainMenu.Margin.Top);
+			MySettingsProperty.Settings.Left = (int)Math.Round(cnvMainMenu.Margin.Left + MenuLeftS);
+			MySettingsProperty.Settings.Top = (int)Math.Round(cnvMainMenu.Margin.Top + MenuTopS);
 			MySettingsProperty.Settings.Save();
 		}
 	}
@@ -14528,6 +14698,7 @@ public class MainWindow : Window, IComponentConnector
 		chkGesture.IsChecked = isGestureEnabled;
 		chkShortGesture.IsChecked = isShortGestureEnabled;
 		chkSideArrows.IsChecked = isSideArrowsEnabled;
+		FillMenuSizeCombo();
 		if (!chkGesture.IsChecked == true)
 		{
 			chkShortGesture.IsEnabled = false;
@@ -15495,11 +15666,11 @@ public class MainWindow : Window, IComponentConnector
 					goto IL_0178;
 					IL_003f:
 					num2 = 4;
-					point.X = pTouch2Start.X + borderMainMenu.Width / 2.0;
+					point.X = pTouch2Start.X + MenuWidthS / 2.0;
 					goto IL_0069;
 					IL_0069:
 					num2 = 5;
-					point.Y = pTouch2Start.Y - borderMainMenu.Height / 2.0;
+					point.Y = pTouch2Start.Y - MenuHeightS / 2.0;
 					goto IL_0093;
 					IL_0093:
 					num2 = 6;
@@ -15519,11 +15690,11 @@ public class MainWindow : Window, IComponentConnector
 					goto IL_00dc;
 					IL_00dc:
 					num2 = 10;
-					vX = 4.9 * (point.X - (cnvMainMenu.Margin.Left + borderMainMenu.Margin.Left)) / 1920.0;
+					vX = 4.9 * (point.X - (cnvMainMenu.Margin.Left + MenuLeftS)) / 1920.0;
 					goto IL_012a;
 					IL_012a:
 					num2 = 11;
-					vY = 4.9 * (point.Y - (cnvMainMenu.Margin.Top + borderMainMenu.Margin.Top)) / 1920.0;
+					vY = 4.9 * (point.Y - (cnvMainMenu.Margin.Top + MenuTopS)) / 1920.0;
 					goto IL_0178;
 					IL_0178:
 					num2 = 12;
@@ -16091,14 +16262,14 @@ public class MainWindow : Window, IComponentConnector
 						goto IL_0135;
 						IL_0135:
 						num2 = 16;
-						if (cnvMainMenu.Margin.Left + (double)num10 + borderMainMenu.Margin.Left + borderMainMenu.Width > base.Width)
+						if (cnvMainMenu.Margin.Left + (double)num10 + MenuLeftS + MenuWidthS > base.Width)
 						{
 							goto IL_017c;
 						}
 						goto IL_0327;
 						IL_017c:
 						num2 = 17;
-						cnvMainMenu.Margin = new Thickness(base.Width - borderMainMenu.Margin.Left - borderMainMenu.Width, cnvMainMenu.Margin.Top, 0.0, 0.0);
+						cnvMainMenu.Margin = new Thickness(base.Width - MenuLeftS - MenuWidthS, cnvMainMenu.Margin.Top, 0.0, 0.0);
 						goto IL_01dc;
 						IL_01dc:
 						num2 = 18;
@@ -16141,14 +16312,14 @@ public class MainWindow : Window, IComponentConnector
 						goto IL_0288;
 						IL_0288:
 						num2 = 28;
-						if (cnvMainMenu.Margin.Left + (double)num10 + borderMainMenu.Margin.Left < 0.0)
+						if (cnvMainMenu.Margin.Left + (double)num10 + MenuLeftS < 0.0)
 						{
 							goto IL_02c3;
 						}
 						goto IL_0327;
 						IL_02c3:
 						num2 = 29;
-						cnvMainMenu.Margin = new Thickness(0.0 - borderMainMenu.Margin.Left, cnvMainMenu.Margin.Top, 0.0, 0.0);
+						cnvMainMenu.Margin = new Thickness(0.0 - MenuLeftS, cnvMainMenu.Margin.Top, 0.0, 0.0);
 						goto IL_0311;
 						IL_0311:
 						num2 = 30;
@@ -16194,14 +16365,14 @@ public class MainWindow : Window, IComponentConnector
 						goto IL_03c8;
 						IL_03c8:
 						num2 = 39;
-						if (cnvMainMenu.Margin.Top + (double)num13 + borderMainMenu.Margin.Top + borderMainMenu.Height > base.Height)
+						if (cnvMainMenu.Margin.Top + (double)num13 + MenuTopS + MenuHeightS > base.Height)
 						{
 							goto IL_040f;
 						}
 						goto IL_05cf;
 						IL_040f:
 						num2 = 40;
-						cnvMainMenu.Margin = new Thickness(cnvMainMenu.Margin.Left, base.Height - borderMainMenu.Margin.Top - borderMainMenu.Height, 0.0, 0.0);
+						cnvMainMenu.Margin = new Thickness(cnvMainMenu.Margin.Left, base.Height - MenuTopS - MenuHeightS, 0.0, 0.0);
 						goto IL_046f;
 						IL_046f:
 						num2 = 41;
@@ -16244,14 +16415,14 @@ public class MainWindow : Window, IComponentConnector
 						goto IL_051c;
 						IL_051c:
 						num2 = 51;
-						if (cnvMainMenu.Margin.Top + (double)num13 + borderMainMenu.Margin.Top < 0.0)
+						if (cnvMainMenu.Margin.Top + (double)num13 + MenuTopS < 0.0)
 						{
 							goto IL_0557;
 						}
 						goto IL_05cf;
 						IL_0557:
 						num2 = 52;
-						cnvMainMenu.Margin = new Thickness(cnvMainMenu.Margin.Left, cnvMainMenu.Margin.Top - borderMainMenu.Margin.Top, 0.0, 0.0);
+						cnvMainMenu.Margin = new Thickness(cnvMainMenu.Margin.Left, cnvMainMenu.Margin.Top - MenuTopS, 0.0, 0.0);
 						goto IL_05b9;
 						IL_05b9:
 						num2 = 53;

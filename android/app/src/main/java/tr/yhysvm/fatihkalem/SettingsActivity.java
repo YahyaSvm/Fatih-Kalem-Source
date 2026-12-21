@@ -42,6 +42,7 @@ import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -754,8 +755,16 @@ public class SettingsActivity extends Activity {
         LinearLayout p = newPage();
         add(p, combo(I18n.t("Dil"), new Object[]{"auto", "tr", "en"},
                 new String[]{I18n.t("Otomatik"), "Türkçe", "English"}, "Language"));
-        add(p, combo(I18n.t("Menü boyutu"), new Object[]{1.0, 1.25, 1.5, 2.0},
-                new String[]{"%100", "%125", "%150", "%200"}, "MenuScale"));
+        Object[] sizes = new Object[Config.MENU_SIZES.length + 1];
+        String[] sizeNames = new String[sizes.length];
+        sizes[0] = 0.0;
+        sizeNames[0] = String.format(Locale.ROOT, I18n.t("Otomatik (şu an %%%d)"),
+                Math.round(Kalem.autoMenuSize(this) * 100));
+        for (int i = 0; i < Config.MENU_SIZES.length; i++) {
+            sizes[i + 1] = Config.MENU_SIZES[i];
+            sizeNames[i + 1] = "%" + Math.round(Config.MENU_SIZES[i] * 100);
+        }
+        add(p, combo(I18n.t("Menü boyutu"), sizes, sizeNames, "MenuSize"));
         add(p, combo(I18n.t("Alt menüler"), new Object[]{"auto", "left", "right"},
                 new String[]{I18n.t("Otomatik (yer varsa sağda)"), I18n.t("Her zaman solda (sol el)"),
                         I18n.t("Her zaman sağda")}, "SubmenuSide"));

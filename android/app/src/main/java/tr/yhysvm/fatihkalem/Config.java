@@ -41,7 +41,7 @@ public final class Config {
         d.put("LastBrowsedPath", "");
         // --- 2.1 ile gelenler
         d.put("Language", "auto");            // auto | tr | en
-        d.put("MenuScale", 1.0);              // 1.0, 1.25, 1.5, 2.0
+        d.put("MenuSize", 0.0);               // 0 otomatik; 1.0 ... 3.0 (eski adı MenuScale)
         d.put("SubmenuSide", "auto");         // auto | left | right
         d.put("ColorBlindPalette", false);
         d.put("SmoothInk", false);
@@ -61,6 +61,23 @@ public final class Config {
     public static final int MAX_FAVOURITES = 20;
     public static final int MAX_RECENT_COLORS = 5;
     public static final int MAX_CUSTOM_PALETTE = 4;
+
+    public static final double[] MENU_SIZES = {1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0};
+    public static final double MENU_SIZE_MAX = 3.0;
+
+    /**
+     * Otomatik menü boyutu: yüksek çözünürlüklü ya da büyük (akıllı tahta)
+     * ekranlarda menü büyür. height mantıksal piksel (dp), widthMm fiziksel
+     * genişlik (bilinmiyorsa 0). Pardus sürümüyle aynı kural.
+     */
+    public static double autoMenuSize(double height, double widthMm) {
+        double size = 1.0;
+        if (height >= 2000) size = 2.0;
+        else if (height >= 1400) size = 1.5;
+        // 45 inç ve üzeri ekranlar tahtadır; saçma (4 m üstü) değerler yok sayılır.
+        if (widthMm >= 1000 && widthMm <= 4000) size = Math.max(size, 1.5);
+        return size;
+    }
 
     public static final String SETTINGS_FILENAME = "ayarlar.json";
 

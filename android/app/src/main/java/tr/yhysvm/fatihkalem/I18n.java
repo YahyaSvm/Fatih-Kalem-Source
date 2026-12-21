@@ -176,6 +176,7 @@ public final class I18n {
         p("Dil", "Language");
         p("Otomatik", "Automatic");
         p("Menü boyutu", "Menu size");
+        p("Otomatik (şu an %%%d)", "Automatic (now %%%d)");
         p("Alt menüler", "Submenus");
         p("Otomatik (yer varsa sağda)", "Automatic (right if there is room)");
         p("Her zaman solda (sol el)", "Always on the left (left-handed)");

@@ -14,7 +14,7 @@ from . import (APP_NAME, AUTHOR_NAME, GITHUB_PROFILE, GITHUB_URL,  # noqa: E402
                PORT_AUTHOR, VERSION, system)
 from . import resources as res  # noqa: E402
 from . import styles as st  # noqa: E402
-from .config import DEFAULTS, hex_to_rgb  # noqa: E402
+from .config import DEFAULTS, MENU_SIZES, hex_to_rgb  # noqa: E402
 from .i18n import _  # noqa: E402
 from .toolbar import BYLINE_TEXT  # noqa: E402
 
@@ -412,9 +412,10 @@ class SettingsWindow(Gtk.Window):
         page = self._page()
         page.pack_start(self._combo(_("Dil"), [("auto", _("Otomatik")), ("tr", "Türkçe"),
                                                ("en", "English")], "Language"), False, False, 0)
-        page.pack_start(self._combo(_("Menü boyutu"),
-                                    [(1.0, "%100"), (1.25, "%125"), (1.5, "%150"), (2.0, "%200")],
-                                    "MenuScale", float), False, False, 0)
+        sizes = [(0.0, _("Otomatik (şu an %%%d)") % round(self.kalem.auto_menu_size() * 100))]
+        sizes += [(v, "%%%d" % round(v * 100)) for v in MENU_SIZES]
+        page.pack_start(self._combo(_("Menü boyutu"), sizes, "MenuSize", float),
+                        False, False, 0)
         page.pack_start(self._combo(_("Alt menüler"),
                                     [("auto", _("Otomatik (yer varsa sağda)")),
                                      ("left", _("Her zaman solda (sol el)")),
